@@ -6,16 +6,19 @@
         android:title="@string/app_name">
 
         <Preference
+            android:icon="@drawable/ic_update"
             android:key="update_check"
             android:summary="@string/check_update_summary"
             android:title="@string/check_update" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
+            android:icon="@drawable/ic_auto_update"
             android:key="auto_update"
-            android:summary="@string/auto_update_check" />
+            android:title="@string/auto_update_check" />
     </PreferenceCategory>
 
     <Preference
+        android:icon="@drawable/ic_reset"
         android:key="reset_settings"
         android:summary="@string/reset_settings_summary"
         android:title="@string/reset_settings" />
@@ -25,50 +28,63 @@
         android:title="@string/user_interface">
         <SwitchPreferenceCompat
             android:defaultValue="true"
+            android:icon="@drawable/ic_dark_mode"
             android:key="darktheme"
-            android:summary="@string/dark_theme" />
+            android:title="@string/dark_theme" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_palette"
             android:key="materialicon"
-            android:summary="@string/material_icon" />
+            android:title="@string/material_icon" />
         <Preference
+            android:icon="@drawable/ic_crop"
             android:key="banner_resizer"
-            android:summary="@string/banner_resizer" />
+            android:title="@string/banner_resizer" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_visibility_off"
             android:key="hide_banner"
-            android:summary="@string/hide_banner" />
+            android:title="@string/hide_banner" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_language"
             android:key="forceenglish"
-            android:summary="@string/force_english" />
+            android:title="@string/force_english" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_temperature"
             android:key="useretardedmeasurement"
-            android:summary="@string/fahrenheit_summary" />
+            android:summary="@string/fahrenheit_summary"
+            android:title="@string/fahrenheit" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_layers"
             android:key="forcecards"
-            android:summary="@string/force_cards_summary" />
+            android:title="@string/force_cards_summary" />
         <Preference
+            android:icon="@drawable/ic_palette"
             android:key="accent_color"
-            android:summary="@string/accent_color"
+            android:title="@string/accent_color"
             android:widgetLayout="@layout/preference_color_view" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
+            android:icon="@drawable/ic_layers"
             android:key="section_icons"
-            android:summary="@string/section_icons" />
+            android:title="@string/section_icons" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/apply_on_boot">
         <SwitchPreferenceCompat
             android:defaultValue="true"
+            android:icon="@drawable/ic_start"
             android:key="enable_onboot"
-            android:title="@string/enable_onboot"
-            android:summary="@string/enable_onboot_summary" />
+            android:summary="@string/enable_onboot_summary"
+            android:title="@string/enable_onboot" />
         <ListPreference
             android:defaultValue="10"
             android:entries="@array/apply_on_boot_delay_entries"
             android:entryValues="@array/apply_on_boot_delay_values"
+            android:icon="@drawable/ic_timer"
             android:key="applyonbootdelay"
             android:summary="%s"
             android:title="@string/delay" />
         <Preference
+            android:icon="@drawable/ic_test"
             android:key="applyonboottest"
             android:summary="@string/apply_on_boot_test_summary"
             android:title="@string/test" />
@@ -100,6 +116,7 @@
         android:title="@string/security">
 
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_fingerprint"
             android:key="use_biometric"
             android:summary="@string/biometric_summary"
             android:title="@string/biometric" />

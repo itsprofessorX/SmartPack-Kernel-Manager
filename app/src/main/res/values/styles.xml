@@ -6,6 +6,25 @@
         <item name="colorOnSecondary">?android:colorBackground</item>
         <item name="android:statusBarColor">@color/colorPrimaryVariant</item>
         <item name="banner_frame_drawable">@drawable/drawable_frame_light</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.Modern</item>
+    </style>
+
+    <style name="PreferenceThemeOverlay.Modern" parent="PreferenceThemeOverlay.v14.Material">
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="preferenceCategoryTitleTextColor">?attr/colorPrimary</item>
+        <item name="preferenceStyle">@style/Preference.Modern</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.SwitchPreferenceCompat.Modern</item>
+        <item name="android:divider">@null</item>
+        <item name="android:dividerHeight">0dp</item>
+    </style>
+
+    <style name="Preference.Modern" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_material_modern</item>
+    </style>
+
+    <style name="Preference.SwitchPreferenceCompat.Modern" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_material_modern</item>
     </style>
 
     <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
