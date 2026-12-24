@@ -113,8 +113,8 @@ public class ApplyOnBoot {
         final boolean script = Prefs.getBoolean("applyonbootscript", false, context);
 
         PendingIntent cancelIntent = PendingIntent.getBroadcast(context, 1,
-                new Intent(context, CancelReceiver.class), Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S ?
-                        PendingIntent.FLAG_MUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
+                new Intent(context, CancelReceiver.class), Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M ?
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
 
         Intent launchIntent = new Intent(context, MainActivity.class);
 

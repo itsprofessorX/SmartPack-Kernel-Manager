@@ -90,6 +90,7 @@ public class Tile extends BroadcastReceiver {
 
         Intent intent = new Intent();
         intent.setAction(ACTION_TOGGLE_STATE);
+        intent.setPackage(context.getPackageName());
 
         ArrayList<CustomTile.ExpandedListItem> expandedListItems = new ArrayList<>();
         for (int i = 0; i < profiles.size(); i++) {
@@ -104,8 +105,8 @@ public class Tile extends BroadcastReceiver {
             intent.putExtra(NAME, profiles.get(i).getName());
             intent.putExtra(COMMANDS, commands.toArray(new String[0]));
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, i, intent, Build.VERSION.SDK_INT >=
-                    android.os.Build.VERSION_CODES.M ? Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S ?
-                    PendingIntent.FLAG_MUTABLE : PendingIntent.FLAG_IMMUTABLE: 0);
+                    android.os.Build.VERSION_CODES.M ?
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
 
             expandedListItem.setExpandedListItemOnClickIntent(pendingIntent);
             expandedListItems.add(expandedListItem);

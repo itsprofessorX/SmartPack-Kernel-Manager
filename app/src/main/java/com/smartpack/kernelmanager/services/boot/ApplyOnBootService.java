@@ -21,7 +21,6 @@ package com.smartpack.kernelmanager.services.boot;
 
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE;
 
-import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -69,9 +68,6 @@ public class ApplyOnBootService extends Service {
         super.onCreate();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Utils.isPermissionDenied(Manifest.permission.POST_NOTIFICATIONS, this)) {
-                return;
-            }
             NotificationManager notificationManager =
                     (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID,
@@ -84,7 +80,11 @@ public class ApplyOnBootService extends Service {
                     this, CHANNEL_ID);
             builder.setContentTitle(getString(R.string.apply_on_boot))
                     .setSmallIcon(R.drawable.ic_on_boot_notification);
-            startForeground(NotificationId.APPLY_ON_BOOT, builder.build(), FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NotificationId.APPLY_ON_BOOT, builder.build(), FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
+            } else {
+                startForeground(NotificationId.APPLY_ON_BOOT, builder.build());
+            }
         }
     }
 
