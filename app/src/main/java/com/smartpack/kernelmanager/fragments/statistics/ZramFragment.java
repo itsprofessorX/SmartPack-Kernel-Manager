@@ -20,7 +20,6 @@
 package com.smartpack.kernelmanager.fragments.statistics;
 
 import com.smartpack.kernelmanager.R;
-import com.smartpack.kernelmanager.fragments.DescriptionFragment;
 import com.smartpack.kernelmanager.fragments.RecyclerViewFragment;
 import com.smartpack.kernelmanager.utils.kernel.vm.ZRAM;
 import com.smartpack.kernelmanager.views.recyclerview.CardView;
@@ -92,13 +91,13 @@ public class ZramFragment extends RecyclerViewFragment {
                                                 String.format("%d", ZRAM.getDisksize()) + " "
                                                                 + getString(R.string.mb) },
                                 { getString(R.string.original_data_size),
-                                                String.format("%.2f", mmStatList.get(0) / 1024.0 / 1024.0) + " "
+                                                String.format("%.2f", (mmStatList.size() > 0 ? mmStatList.get(0) : 0) / 1024.0 / 1024.0) + " "
                                                                 + getString(R.string.mb) },
                                 { getString(R.string.memory_used_total),
-                                                String.format("%.2f", mmStatList.get(2) / 1024.0 / 1024.0) + " "
+                                                String.format("%.2f", (mmStatList.size() > 2 ? mmStatList.get(2) : 0) / 1024.0 / 1024.0) + " "
                                                                 + getString(R.string.mb) },
                                 { getString(R.string.compression_ratio),
-                                                mmStatList.get(0) == 0 ? "N/A"
+                                                (mmStatList.size() <= 2 || mmStatList.get(0) == 0) ? "N/A"
                                                                 : String.format("%.2f %%", mmStatList.get(2)
                                                                                 / (double) mmStatList.get(0) * 100) },
                                 { getString(R.string.zram_reads),
