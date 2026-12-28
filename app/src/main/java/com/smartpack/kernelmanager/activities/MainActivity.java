@@ -99,6 +99,9 @@ public class MainActivity extends BaseActivity {
         }
 
         setContentView(R.layout.activity_main);
+        if (Utils.isAmoledTheme(this)) {
+            ((View) findViewById(R.id.splash_background).getParent()).setBackgroundColor(Color.BLACK);
+        }
 
         View splashBackground = findViewById(R.id.splash_background);
         mRootAccess = findViewById(R.id.root_access_text);

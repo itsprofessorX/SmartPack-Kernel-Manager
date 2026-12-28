@@ -40,6 +40,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.textview.MaterialTextView;
 import com.smartpack.kernelmanager.R;
 import com.smartpack.kernelmanager.utils.Common;
+import com.smartpack.kernelmanager.utils.Utils;
 
 /*
  * Created by sunilpaulmathew <sunil.kde@gmail.com> on December 29, 2020
@@ -48,6 +49,9 @@ public class WebViewActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        if (Utils.isAmoledTheme(this)) {
+            getTheme().applyStyle(R.style.ThemeOverlay_Amoled, true);
+        }
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_licence);
 

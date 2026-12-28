@@ -23,8 +23,10 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Shader;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.util.AttributeSet;
@@ -42,8 +44,10 @@ import java.util.ArrayList;
 public class XYGraph extends View {
 
     private final Paint mPaintLine, mPaintEdge, mPaintGraph, mPaintGraphStroke;
-    private final Path mPathGraph;
+    private final Path mPathGraph, mPathStroke;
     private final boolean mEdgeVisible;
+    private final int mGraphColor;
+    private int mLastHeight = -1;
     private int state = 1;
     private ArrayList<Integer> mPercentages = new ArrayList<>();
 
@@ -63,27 +67,31 @@ public class XYGraph extends View {
         mPaintGraph = new Paint(Paint.ANTI_ALIAS_FLAG);
         mPaintGraphStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         mPathGraph = new Path();
+        mPathStroke = new Path();
 
         mPaintEdge.setStyle(Paint.Style.STROKE);
 
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.XYGraph, defStyleAttr, 0);
 
         int accentColor = ViewUtils.getThemeAccentColor(getContext());
-        mPaintLine.setColor(a.getColor(R.styleable.XYGraph_linecolor, accentColor));
-        mPaintEdge.setColor(a.getColor(R.styleable.XYGraph_edgecolor, accentColor));
+        int lineColor = a.getColor(R.styleable.XYGraph_linecolor, accentColor);
+        mPaintLine.setColor(Color.argb(36, Color.red(lineColor), Color.green(lineColor), Color.blue(lineColor)));
+        int edgeColor = a.getColor(R.styleable.XYGraph_edgecolor, accentColor);
+        mPaintEdge.setColor(Color.argb(85, Color.red(edgeColor), Color.green(edgeColor), Color.blue(edgeColor)));
         mPaintEdge.setStrokeWidth(a.getDimension(R.styleable.XYGraph_edgestrokewidth,
                 getResources().getDimension(R.dimen.xygraph_edge_stroke_width)));
 
-        int graphColor = a.getColor(R.styleable.XYGraph_graphcolor, accentColor);
+        mGraphColor = a.getColor(R.styleable.XYGraph_graphcolor, accentColor);
 
-        mPaintGraphStroke.setColor(graphColor);
+        mPaintGraphStroke.setColor(mGraphColor);
         mPaintGraphStroke.setStyle(Paint.Style.STROKE);
-        mPaintGraphStroke.setStrokeWidth(a.getDimension(R.styleable.XYGraph_graphstrokewidth,
-                getResources().getDimension(R.dimen.xygraph_graph_stroke_width)));
+        mPaintGraphStroke.setStrokeCap(Paint.Cap.ROUND);
+        mPaintGraphStroke.setStrokeJoin(Paint.Join.ROUND);
+        float strokeWidth = a.getDimension(R.styleable.XYGraph_graphstrokewidth,
+                getResources().getDimension(R.dimen.xygraph_graph_stroke_width));
+        mPaintGraphStroke.setStrokeWidth(Math.max(strokeWidth, getResources().getDisplayMetrics().density * 2f));
 
-        graphColor = Color.argb(120, Color.red(graphColor), Color.green(graphColor), Color.blue(graphColor));
-
-        mPaintGraph.setColor(graphColor);
+        mPaintGraph.setColor(Color.argb(110, Color.red(mGraphColor), Color.green(mGraphColor), Color.blue(mGraphColor)));
         mPaintGraph.setStyle(Paint.Style.FILL);
         mPathGraph.setFillType(Path.FillType.EVEN_ODD);
 
@@ -93,10 +101,8 @@ public class XYGraph extends View {
     }
 
     public void addPercentage(int percentage) {
-        if (percentage < 0 || percentage > 100) {
-            throw new IllegalStateException("Percentage can only be between 0 and 100");
-        }
-        mPercentages.add(percentage);
+        int clamped = Math.max(0, Math.min(100, percentage));
+        mPercentages.add(clamped);
         if (mPercentages.size() > 25) {
             mPercentages.remove(0);
         }
@@ -119,10 +125,21 @@ public class XYGraph extends View {
 
         int width = getMeasuredWidth();
         int height = getMeasuredHeight();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        if (mLastHeight != height) {
+            mLastHeight = height;
+            mPaintGraph.setShader(new LinearGradient(
+                    0, 0, 0, height,
+                    Color.argb(145, Color.red(mGraphColor), Color.green(mGraphColor), Color.blue(mGraphColor)),
+                    Color.argb(12, Color.red(mGraphColor), Color.green(mGraphColor), Color.blue(mGraphColor)),
+                    Shader.TileMode.CLAMP));
+        }
         boolean isRTL = Utils.isRTL(this);
 
-        for (int i = 1; i < 10; i++) {
-            float y = ((float) height / 10) * i;
+        for (int i = 1; i < 6; i++) {
+            float y = ((float) height / 6) * i;
             canvas.drawLine(0, y, width, y, mPaintLine);
         }
 
@@ -138,29 +155,37 @@ public class XYGraph extends View {
         }
 
         mPathGraph.reset();
-        float graphX;
-        if (isRTL) {
-            graphX = ((float) width / 24) * (mPercentages.size() - 1);
-        } else {
-            graphX = width - ((float) width / 24) * (mPercentages.size() - 1);
-        }
-        mPathGraph.moveTo(graphX, height);
-        float x = 0;
-        float y;
-        for (int i = 0; i < mPercentages.size(); i++) {
+        mPathStroke.reset();
+        if (!mPercentages.isEmpty()) {
+            float graphX;
             if (isRTL) {
-                x = graphX - ((float) width / 24) * i;
+                graphX = ((float) width / 24) * (mPercentages.size() - 1);
             } else {
-                x = graphX + ((float) width / 24) * i;
+                graphX = width - ((float) width / 24) * (mPercentages.size() - 1);
             }
-            y = ((float) (100 - mPercentages.get(i)) / 100) * height;
-            mPathGraph.lineTo(x, y);
-        }
-        mPathGraph.lineTo(x, height);
-        mPathGraph.close();
+            mPathGraph.moveTo(graphX, height);
+            float x = graphX;
+            float y;
+            for (int i = 0; i < mPercentages.size(); i++) {
+                if (isRTL) {
+                    x = graphX - ((float) width / 24) * i;
+                } else {
+                    x = graphX + ((float) width / 24) * i;
+                }
+                y = ((float) (100 - mPercentages.get(i)) / 100) * height;
+                mPathGraph.lineTo(x, y);
+                if (i == 0) {
+                    mPathStroke.moveTo(x, y);
+                } else {
+                    mPathStroke.lineTo(x, y);
+                }
+            }
+            mPathGraph.lineTo(x, height);
+            mPathGraph.close();
 
-        canvas.drawPath(mPathGraph, mPaintGraph);
-        canvas.drawPath(mPathGraph, mPaintGraphStroke);
+            canvas.drawPath(mPathGraph, mPaintGraph);
+            canvas.drawPath(mPathStroke, mPaintGraphStroke);
+        }
 
         if (mEdgeVisible) {
             canvas.drawRect(0, 0, width, height, mPaintEdge);
@@ -170,7 +195,13 @@ public class XYGraph extends View {
     @Override
     protected void onRestoreInstanceState(Parcelable state) {
         if (state instanceof Bundle) {
-            mPercentages = ((Bundle) state).getIntegerArrayList("arrayList");
+            Bundle bundle = (Bundle) state;
+            ArrayList<Integer> saved = bundle.getIntegerArrayList("arrayList");
+            if (saved != null) {
+                mPercentages = saved;
+            }
+            super.onRestoreInstanceState(bundle.getParcelable("superState"));
+            return;
         }
         super.onRestoreInstanceState(state);
     }
@@ -178,8 +209,9 @@ public class XYGraph extends View {
     @Override
     protected Parcelable onSaveInstanceState() {
         Bundle bundle = new Bundle();
+        bundle.putParcelable("superState", super.onSaveInstanceState());
         bundle.putIntegerArrayList("arrayList", mPercentages);
-        return super.onSaveInstanceState();
+        return bundle;
     }
 
     @Override

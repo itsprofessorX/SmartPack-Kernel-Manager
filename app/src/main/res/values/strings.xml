@@ -144,6 +144,8 @@
     <string name="cores">%d cores</string>
     <string name="cpu_usage">CPU Usage</string>
     <string name="cpu_usage_string">%s CPU Usage</string>
+    <string name="cpu_freq">CPU Frequency</string>
+    <string name="cpu_freq_string">%s CPU Frequency</string>
     <string name="no_offline_core">You can\'t offline this core!</string>
     <string name="cpu_max_freq">CPU Maximum Frequency</string>
     <string name="cpu_max_freq_summary">Set the maximum frequency the CPU scales up to.</string>
@@ -410,6 +412,32 @@
     <string name="gpu_powelevel">GPU Power Level</string>
     <string name="gpu_throttling">GPU Throttling</string>
     <string name="gpu_throttling_summary">Throttle the GPU when device gets hot.</string>
+    <string name="gpu_usage">GPU Usage</string>
+    <string name="gpu_min_pwrlevel">GPU Min Power Level</string>
+    <string name="gpu_max_pwrlevel">GPU Max Power Level</string>
+    <string name="gpu_thermal_pwrlevel">GPU Thermal Power Level</string>
+    <string name="gpu_bus_split">Bus Split</string>
+    <string name="gpu_bus_split_summary">Allow GPU bus frequency to scale independently from GPU clock.</string>
+    <string name="gpu_power_policy">Mali Power Policy</string>
+    <string name="gpu_power_policy_summary">Control how Mali GPU shader cores power down when idle.</string>
+    <string name="gpu_opp_lock">GPU Frequency Lock</string>
+    <string name="gpu_opp_lock_summary">Lock GPU to a fixed OPP frequency or keep Dynamic DVFS.</string>
+    <string name="gpu_dynamic">Dynamic (DVFS)</string>
+    <string name="gpu_mtk_ged">MediaTek GPU &amp; GED</string>
+    <string name="gpu_status">GPU Status</string>
+    <string name="gpu_dvfs">GPU DVFS</string>
+    <string name="gpu_dvfs_summary">Enable dynamic voltage and frequency scaling for the GPU.</string>
+    <string name="ged_boost">GED Boost</string>
+    <string name="ged_boost_summary">Allow MediaTek GED to boost GPU frequency under load.</string>
+    <string name="gpu_boost">GPU Boost</string>
+    <string name="gpu_boost_summary">Enable MediaTek GPU boost parameter.</string>
+    <string name="gpu_game_mode">GPU Game Mode</string>
+    <string name="gpu_game_mode_summary">Enable MediaTek GED game mode optimizations.</string>
+    <string name="ged_smart_boost">GED Smart Boost</string>
+    <string name="ged_hal_tunables">GED HAL Tunables</string>
+    <string name="ged_params">GED Kernel Parameters</string>
+    <string name="gpu_freq_states">GPU Frequency States</string>
+    <string name="gpu_opp_table">GPU OPP Table</string>
 
     <!--Thermal-->
     <string name="thermal_info">Use only one thermal driver from the following options, using more at the same time may cause unexpected behavior.</string>
@@ -1120,6 +1148,8 @@
     <string name="force_english">Force displaying english language</string>
     <string name="user_interface">User interface</string>
     <string name="dark_theme">Dark Theme</string>
+    <string name="amoled_theme">AMOLED Black</string>
+    <string name="amoled_theme_summary">Use pure #000000 black surfaces when Dark Theme is enabled.</string>
     <string name="material_icon">Material Icon</string>
     <string name="banner_resizer">Banner Resizer</string>
     <string name="banner_resizer_message">Phone screen orientation should be \'Portrait\'!</string>

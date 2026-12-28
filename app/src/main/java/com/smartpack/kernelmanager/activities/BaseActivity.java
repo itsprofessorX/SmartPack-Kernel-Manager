@@ -19,13 +19,21 @@
  */
 package com.smartpack.kernelmanager.activities;
 
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.google.android.material.appbar.AppBarLayout;
 import com.smartpack.kernelmanager.R;
@@ -60,15 +68,49 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         // Initialize App Theme
         Utils.initializeAppTheme(this);
-        String accent = Prefs.getString("accent_color", "teal_accent", this);
-        setTheme(sAccentColors.get(accent));
+        String accent = Prefs.getString("accent_color", "blue_accent", this);
+        Integer themeRes = sAccentColors.get(accent);
+        setTheme(themeRes != null ? themeRes : R.style.Theme_Teal);
+        if (Utils.isAmoledTheme(this)) {
+            getTheme().applyStyle(R.style.ThemeOverlay_Amoled, true);
+        }
         super.onCreate(savedInstanceState);
 
+        Window window = getWindow();
         if (setStatusBarColor()) {
-            Window window = getWindow();
             window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(statusBarColor());
+            window.setStatusBarColor(Utils.isAmoledTheme(this) ? Color.BLACK : statusBarColor());
+            if (Utils.isAmoledTheme(this)) {
+                window.setNavigationBarColor(Color.BLACK);
+            }
+        }
+        if (Utils.isAmoledTheme(this)) {
+            window.getDecorView().setBackgroundColor(Color.BLACK);
+        }
+        WindowInsetsControllerCompat insetsController =
+                WindowCompat.getInsetsController(window, window.getDecorView());
+        if (insetsController != null) {
+            boolean isDark = Prefs.getBoolean("darktheme", true, this);
+            insetsController.setAppearanceLightStatusBars(false);
+            insetsController.setAppearanceLightNavigationBars(!isDark);
+        }
+    }
+
+    @Override
+    protected void onPostCreate(@Nullable Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= 35 && !(this instanceof NavigationActivity)) {
+            View content = findViewById(android.R.id.content);
+            if (content != null) {
+                ViewCompat.setOnApplyWindowInsetsListener(content, (v, windowInsets) -> {
+                    Insets bars = windowInsets.getInsets(
+                            WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                    return windowInsets;
+                });
+                ViewCompat.requestApplyInsets(content);
+            }
         }
     }
 
@@ -83,6 +125,9 @@ public abstract class BaseActivity extends AppCompatActivity {
     public void initToolBar() {
         Toolbar toolbar = getToolBar();
         if (toolbar != null) {
+            if (Utils.isAmoledTheme(this) && getAppBarLayout() != null) {
+                getAppBarLayout().setBackgroundColor(Color.BLACK);
+            }
             setSupportActionBar(toolbar);
             toolbar.setNavigationOnClickListener(v -> finish());
             Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);

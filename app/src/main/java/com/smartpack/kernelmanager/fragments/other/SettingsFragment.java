@@ -78,6 +78,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
     private static final String KEY_FORCE_ENGLISH = "forceenglish";
     private static final String KEY_USER_INTERFACE = "user_interface";
     private static final String KEY_DARK_THEME = "darktheme";
+    private static final String KEY_AMOLED_THEME = "amoledtheme";
     private static final String KEY_MATERIAL_ICON = "materialicon";
     private static final String KEY_BANNER_RESIZER = "banner_resizer";
     private static final String KEY_HIDE_BANNER = "hide_banner";
@@ -142,6 +143,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
 
         findPreference(KEY_DARK_THEME).setOnPreferenceChangeListener(this);
+        findPreference(KEY_AMOLED_THEME).setOnPreferenceChangeListener(this);
         findPreference(KEY_BANNER_RESIZER).setOnPreferenceClickListener(this);
         findPreference(KEY_HIDE_BANNER).setOnPreferenceChangeListener(this);
         findPreference(KEY_ACCENT_COLOR).setOnPreferenceClickListener(this);
@@ -206,6 +208,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 return true;
             case KEY_FORCE_ENGLISH:
             case KEY_DARK_THEME:
+            case KEY_AMOLED_THEME:
                 relaunchActivity();
                 return true;
             case KEY_MATERIAL_ICON:

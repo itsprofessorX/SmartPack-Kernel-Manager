@@ -51,6 +51,9 @@ public class ApplyScriptActivity extends AppCompatActivity {
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        if (Utils.isAmoledTheme(this)) {
+            getTheme().applyStyle(R.style.ThemeOverlay_Amoled, true);
+        }
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_applyscript);
 

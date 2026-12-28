@@ -1,163 +1,214 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:id="@+id/parent_layout"
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/parent_layout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:layout_gravity="center"
+    android:baselineAligned="false"
     android:gravity="center"
-    android:padding="10dp"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="12dp">
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:id="@+id/left_section"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:layout_margin="10dp" >
+        android:paddingHorizontal="6dp">
 
         <LinearLayout
-            android:layout_width="60dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical" >
+            android:gravity="center"
+            android:orientation="vertical">
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:id="@+id/progressLeft"
-                android:layout_width="55dp"
-                android:layout_height="55dp"
-                app:indicatorColor="@color/teal_accent"
-                app:trackColor="@color/pink_accent"
-                android:layout_gravity="center"
-                android:visibility="gone" />
+            <FrameLayout
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:layout_gravity="center">
+
+                <com.google.android.material.progressindicator.CircularProgressIndicator
+                    android:id="@+id/progressLeft"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="center"
+                    android:visibility="gone"
+                    app:indicatorColor="?attr/colorAccent"
+                    app:indicatorSize="64dp"
+                    app:trackColor="#33808080"
+                    app:trackCornerRadius="4dp"
+                    app:trackThickness="6dp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/progress_percent_left"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:textColor="?attr/colorAccent"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/titleLeft"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/colorAccent"
                 android:layout_gravity="center"
-                android:visibility="gone"
-                android:paddingTop="10dp"
+                android:paddingTop="6dp"
+                android:textColor="?attr/colorAccent"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                android:textSize="17sp" />
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="15dp"
-            android:layout_marginEnd="15dp"
-            android:orientation="vertical" >
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/heading_oneLeft"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorAccent"
-                android:textSize="17sp"
-                android:visibility="gone"
-                android:gravity="center"/>
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/summary_oneLeft"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:gravity="center"/>
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/heading_twoLeft"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorAccent"
-                android:paddingTop="10dp"
-                android:textSize="17sp"
-                android:visibility="gone"
-                android:gravity="center" />
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/summary_twoLeft"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:gravity="center" />
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:id="@+id/right_section"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:layout_margin="10dp" >
+        android:paddingHorizontal="6dp">
 
         <LinearLayout
-            android:layout_width="60dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical" >
+            android:gravity="center"
+            android:orientation="vertical">
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:id="@+id/progressRight"
-                android:layout_width="55dp"
-                android:layout_height="55dp"
-                app:indicatorColor="@color/teal_accent"
-                app:trackColor="@color/pink_accent"
-                android:layout_gravity="center"
-                android:visibility="gone" />
+            <FrameLayout
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:layout_gravity="center">
+
+                <com.google.android.material.progressindicator.CircularProgressIndicator
+                    android:id="@+id/progressRight"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="center"
+                    android:visibility="gone"
+                    app:indicatorColor="@color/teal_accent"
+                    app:indicatorSize="64dp"
+                    app:trackColor="#33808080"
+                    app:trackCornerRadius="4dp"
+                    app:trackThickness="6dp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/progress_percent_right"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:textColor="@color/teal_accent"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/titleRight"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/colorAccent"
                 android:layout_gravity="center"
-                android:visibility="gone"
-                android:paddingTop="10dp"
+                android:paddingTop="6dp"
+                android:textColor="@color/teal_accent"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                android:textSize="17sp" />
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="15dp"
-            android:layout_marginEnd="15dp"
-            android:orientation="vertical" >
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/heading_oneRight"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorAccent"
-                android:textSize="17sp"
-                android:visibility="gone"
-                android:gravity="center"/>
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/summary_oneRight"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:gravity="center"/>
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/heading_twoRight"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="?attr/colorAccent"
-                android:paddingTop="10dp"
-                android:textSize="17sp"
-                android:visibility="gone"
-                android:gravity="center" />
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/summary_twoRight"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:gravity="center" />
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

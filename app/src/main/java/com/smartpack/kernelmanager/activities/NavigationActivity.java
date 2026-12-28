@@ -198,14 +198,14 @@ public class NavigationActivity extends BaseActivity
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.inputs, InputsFragment.class, R.drawable.ic_keyboard));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.kernel));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpu, CPUFragment.class, R.drawable.ic_cpu));
+        if (GPU.supported()) {
+            mFragments.add(new NavigationActivity.NavigationFragment(R.string.gpu, GPUFragment.class, R.drawable.ic_gpu));
+        }
         if (Hotplug.supported()) {
             mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpu_hotplug, CPUHotplugFragment.class, R.drawable.ic_switch));
         }
         if (Voltage.getInstance().supported()) {
             mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpu_voltage, CPUVoltageFragment.class, R.drawable.ic_flash));
-        }
-        if (GPU.supported()) {
-            mFragments.add(new NavigationActivity.NavigationFragment(R.string.gpu, GPUFragment.class, R.drawable.ic_gpu));
         }
         if (NPU.supported()) {
             mFragments.add(new NavigationActivity.NavigationFragment(R.string.npu, NPUFragment.class, R.drawable.ic_npu));
@@ -283,6 +283,9 @@ public class NavigationActivity extends BaseActivity
         toggle.syncState();
 
         mNavigationView = findViewById(R.id.nav_view);
+        if (Utils.isAmoledTheme(this)) {
+            mNavigationView.setBackgroundColor(android.graphics.Color.BLACK);
+        }
         mNavigationView.setNavigationItemSelectedListener(this);
         mNavigationView.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
@@ -477,21 +480,40 @@ public class NavigationActivity extends BaseActivity
         return true;
     }
 
+    private final Handler mNavHandler = new Handler();
+    private Runnable mPendingNavRunnable;
+
     private void onItemSelected(final int res, final boolean delay, boolean saveOpened) {
         mDrawer.closeDrawer(GravityCompat.START);
         Objects.requireNonNull(getSupportActionBar()).setTitle(getString(res));
         mNavigationView.setCheckedItem(res);
         mSelection = res;
-        final Fragment fragment = getFragment(res);
 
-        if (saveOpened) {
-            String openedName = fragment.getClass().getSimpleName() + "_opened";
-            Prefs.saveInt(openedName, Prefs.getInt(openedName, 0, this) + 1, this);
+        if (mPendingNavRunnable != null) {
+            mNavHandler.removeCallbacks(mPendingNavRunnable);
+            mPendingNavRunnable = null;
         }
-        setShortcuts();
 
-        getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, fragment,
-                res + "_key").commitAllowingStateLoss();
+        Runnable switchTask = () -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            final Fragment fragment = getFragment(res);
+            if (saveOpened) {
+                String openedName = fragment.getClass().getSimpleName() + "_opened";
+                Prefs.saveInt(openedName, Prefs.getInt(openedName, 0, this) + 1, this);
+                setShortcuts();
+            }
+            getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, fragment,
+                    res + "_key").commitAllowingStateLoss();
+        };
+
+        if (delay) {
+            mPendingNavRunnable = switchTask;
+            mNavHandler.postDelayed(switchTask, 200);
+        } else {
+            switchTask.run();
+        }
     }
 
     private Fragment getFragment(int res) {
