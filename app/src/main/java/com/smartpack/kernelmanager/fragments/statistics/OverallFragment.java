@@ -308,7 +308,11 @@ public class OverallFragment extends RecyclerViewFragment {
         }
         if (mBatteryInfo != null) {
             mBatteryInfo.setStatsOne(("Voltage: ") + mBatteryVolt + (" mV"));
-            mBatteryInfo.setStatsThree(mBatteryInfoTile + (": ") + mBatteryChargingStatus + (" mA"));
+            double watts = Battery.computePowerWatts(mBatteryVolt, Utils.strToInt(mBatteryChargingStatus));
+            String rateText = watts > 0.0
+                    ? String.format(java.util.Locale.US, "%s mA • %.2f W", mBatteryChargingStatus, watts)
+                    : mBatteryChargingStatus + " mA";
+            mBatteryInfo.setStatsThree(mBatteryInfoTile + (": ") + rateText);
             if (Battery.hasBatteryLevel()) {
                 mBatteryInfo.setMax(100);
                 mBatteryInfo.setProgress(mBatteryLevel);

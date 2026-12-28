@@ -20,14 +20,21 @@
 package com.smartpack.kernelmanager.fragments.kernel;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.os.PowerManager;
 import android.text.InputType;
 
 import com.smartpack.kernelmanager.R;
 import com.smartpack.kernelmanager.fragments.ApplyOnBootFragment;
 import com.smartpack.kernelmanager.fragments.RecyclerViewFragment;
+import com.smartpack.kernelmanager.services.battery.SmartChargeService;
+import com.smartpack.kernelmanager.utils.Prefs;
 import com.smartpack.kernelmanager.utils.Utils;
 import com.smartpack.kernelmanager.utils.kernel.battery.Battery;
+import com.smartpack.kernelmanager.utils.kernel.battery.BatteryMonitor;
 import com.smartpack.kernelmanager.views.recyclerview.CardView;
 import com.smartpack.kernelmanager.views.recyclerview.DescriptionView;
 import com.smartpack.kernelmanager.views.recyclerview.GenericSelectView;
@@ -36,9 +43,11 @@ import com.smartpack.kernelmanager.views.recyclerview.SeekBarView;
 import com.smartpack.kernelmanager.views.recyclerview.SelectView;
 import com.smartpack.kernelmanager.views.recyclerview.SwitchView;
 import com.smartpack.kernelmanager.views.recyclerview.TitleView;
+import com.smartpack.kernelmanager.views.recyclerview.XYGraphView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Created by willi on 26.06.16.
@@ -46,6 +55,21 @@ import java.util.List;
 public class BatteryFragment extends RecyclerViewFragment {
 
     private Battery mBattery;
+
+    private XYGraphView mCurrentGraph;
+    private DescriptionView mPowerView;
+    private DescriptionView mHealthView;
+    private DescriptionView mDrainView;
+
+    private int mLiveLevel;
+    private int mLiveVoltMv;
+    private int mLiveCurrentMa;
+    private double mLiveWatts;
+    private double mLiveTempC;
+    private boolean mLiveCharging;
+    private String mLiveChargeTitle;
+    private String mLiveHealthLine;
+    private String mLiveDrainLine;
 
     @Override
     protected void init() {
@@ -56,11 +80,53 @@ public class BatteryFragment extends RecyclerViewFragment {
 
     @Override
     protected void addItems(List<RecyclerViewItem> items) {
-        if (mBattery.hasbatterychargelimit() || mBattery.hasChargingEnable() || Battery.hasFastCharge()
+        monitorInit(items);
+        if (mBattery.hasUniversalChargingControl() || Battery.hasFastCharge()
                 || Battery.haschargeLevel() || mBattery.hasBlx() || Battery.hasOPOTGSwitch()
                 || Battery.hasThunderCharge()) {
             acciInit(items);
         }
+    }
+
+    private void monitorInit(List<RecyclerViewItem> items) {
+        Activity activity = getActivity();
+        if (activity == null) return;
+
+        CardView monitorCard = new CardView(activity);
+        monitorCard.setTitle(getString(R.string.battery_monitor));
+
+        if (Battery.haschargingstatus()) {
+            mCurrentGraph = new XYGraphView();
+            mCurrentGraph.setTitle(getString(R.string.battery_live_current));
+            monitorCard.addItem(mCurrentGraph);
+        }
+
+        mPowerView = new DescriptionView();
+        mPowerView.setTitle(getString(R.string.battery_power_stats));
+        mPowerView.setSummary("--");
+        monitorCard.addItem(mPowerView);
+
+        mHealthView = new DescriptionView();
+        mHealthView.setTitle(getString(R.string.battery_health_stats));
+        mHealthView.setSummary("--");
+        monitorCard.addItem(mHealthView);
+
+        mDrainView = new DescriptionView();
+        mDrainView.setTitle(getString(R.string.battery_drain_stats));
+        mDrainView.setSummary(BatteryMonitor.getDrainSummary(activity));
+        mDrainView.setOnItemClickListener(item -> {
+            Activity current = getActivity();
+            if (current != null) {
+                PowerManager pm = (PowerManager) current.getSystemService(Context.POWER_SERVICE);
+                boolean screenOn = pm != null && pm.isInteractive();
+                BatteryMonitor.reset(current, Battery.getBatteryLevel(), screenOn);
+                mDrainView.setSummary(BatteryMonitor.getDrainSummary(current));
+                Utils.snackbar(getRootView(), getString(R.string.battery_drain_reset));
+            }
+        });
+        monitorCard.addItem(mDrainView);
+
+        items.add(monitorCard);
     }
 
     @Override
@@ -93,6 +159,73 @@ public class BatteryFragment extends RecyclerViewFragment {
             enablecharging.addOnSwitchListener((switchView, isChecked) -> mBattery.enableCharging(isChecked, getActivity()));
 
             acci.addItem(enablecharging);
+        } else if (!mBattery.hasbatterychargelimit() && mBattery.hasUniversalChargingControl()) {
+            SwitchView enablecharging = new SwitchView();
+            enablecharging.setTitle(getString(R.string.charging_enable));
+            enablecharging.setSummary(getString(R.string.charging_enable_summary));
+            enablecharging.setChecked(mBattery.isUniversalChargingEnabled());
+            enablecharging.addOnSwitchListener((switchView, isChecked) -> mBattery.setUniversalChargingEnabled(isChecked, getActivity()));
+
+            acci.addItem(enablecharging);
+        }
+
+        if (mBattery.hasUniversalChargingControl()) {
+            SwitchView smartLimit = new SwitchView();
+            smartLimit.setTitle(getString(R.string.smart_charge_limit));
+            smartLimit.setSummary(getString(R.string.smart_charge_limit_summary));
+            smartLimit.setChecked(Prefs.getBoolean(SmartChargeService.KEY_ENABLED, false, getActivity()));
+            smartLimit.addOnSwitchListener((switchView, isChecked) -> {
+                Activity activity = getActivity();
+                if (activity == null) return;
+                Prefs.saveBoolean(SmartChargeService.KEY_ENABLED, isChecked, activity);
+                Intent serviceIntent = new Intent(activity, SmartChargeService.class);
+                if (isChecked) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        activity.startForegroundService(serviceIntent);
+                    } else {
+                        activity.startService(serviceIntent);
+                    }
+                } else {
+                    activity.stopService(serviceIntent);
+                }
+            });
+            acci.addItem(smartLimit);
+
+            List<String> percentages = new ArrayList<>();
+            for (int pct = 50; pct <= 95; pct += 5) {
+                percentages.add(pct + "%");
+            }
+            int currentLimit = Prefs.getInt(SmartChargeService.KEY_LIMIT, 80, getActivity());
+            int selectedIdx = Math.max(0, Math.min(percentages.size() - 1, (currentLimit - 50) / 5));
+
+            SeekBarView limitSeek = new SeekBarView();
+            limitSeek.setTitle(getString(R.string.smart_charge_target));
+            limitSeek.setSummary(getString(R.string.smart_charge_target_summary));
+            limitSeek.setItems(percentages);
+            limitSeek.setProgress(selectedIdx);
+            limitSeek.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                @Override
+                public void onMove(SeekBarView seekBarView, int position, String value) {
+                }
+
+                @Override
+                public void onStop(SeekBarView seekBarView, int position, String value) {
+                    Activity activity = getActivity();
+                    if (activity != null) {
+                        int target = 50 + (position * 5);
+                        Prefs.saveInt(SmartChargeService.KEY_LIMIT, target, activity);
+                        if (Prefs.getBoolean(SmartChargeService.KEY_ENABLED, false, activity)) {
+                            Intent serviceIntent = new Intent(activity, SmartChargeService.class);
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                activity.startForegroundService(serviceIntent);
+                            } else {
+                                activity.startService(serviceIntent);
+                            }
+                        }
+                    }
+                }
+            });
+            acci.addItem(limitSeek);
         }
 
         if ((Battery.hasForceFastCharge()) && (Battery.hasFastChargeControlAC()) && (Battery.hasFastChargeControlUSB())) {
@@ -364,6 +497,75 @@ public class BatteryFragment extends RecyclerViewFragment {
             }
         });
         items.add(battery_guru);
+    }
+
+    @Override
+    protected void refreshThread() {
+        super.refreshThread();
+        Activity activity = getActivity();
+        if (activity == null || mBattery == null) return;
+
+        mLiveLevel = Battery.getBatteryLevel();
+        mLiveVoltMv = Battery.getBatteryVoltage();
+        mLiveCurrentMa = mBattery.getCurrentMa();
+        mLiveWatts = Battery.computePowerWatts(mLiveVoltMv, mLiveCurrentMa);
+        mLiveCharging = mBattery.isChargingActive();
+        mLiveChargeTitle = Battery.ChargingInfoTitle();
+        mLiveTempC = mBattery.hasBatteryTempSysfs() ? mBattery.getBatteryTempCelsius() : 0.0;
+
+        PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+        boolean screenOn = pm != null && pm.isInteractive();
+        BatteryMonitor.recordSample(activity, mLiveLevel, screenOn, mLiveCharging);
+
+        StringBuilder health = new StringBuilder();
+        health.append(Battery.BatteryHealth());
+        int fullMah = mBattery.getChargeFullMah();
+        int designMah = mBattery.getChargeDesignMah();
+        int estPct = mBattery.getEstimatedHealthPercent();
+        if (fullMah > 0 && designMah > 0 && estPct > 0) {
+            health.append(" • ").append(fullMah).append("/").append(designMah)
+                    .append(" mAh (").append(estPct).append("%)");
+        } else if (mBattery.hasCapacity()) {
+            health.append(" • ").append(mBattery.getCapacity()).append(" mAh");
+        }
+        if (mBattery.hasCycleCount()) {
+            health.append(" • ").append(mBattery.getCycleCount()).append(" cycles");
+        }
+        mLiveHealthLine = health.toString();
+        String eta = BatteryMonitor.formatEta(mLiveLevel, mLiveCurrentMa, mLiveCharging, designMah);
+        mLiveDrainLine = BatteryMonitor.getDrainSummary(activity)
+                + (eta.isEmpty() ? "" : "\nEst. " + (mLiveCharging ? "full" : "empty") + ": " + eta)
+                + "\n" + getString(R.string.tap_to_reset);
+    }
+
+    @Override
+    protected void refresh() {
+        super.refresh();
+        if (!isAdded() || getActivity() == null) {
+            return;
+        }
+        if (mCurrentGraph != null) {
+            mCurrentGraph.setText(mLiveCurrentMa + " mA");
+            int pct = Math.max(0, Math.min(100, Math.round((mLiveCurrentMa * 100f) / 4000f)));
+            mCurrentGraph.addPercentage(pct);
+        }
+        if (mPowerView != null) {
+            boolean fahrenheit = Utils.useFahrenheit(getActivity());
+            double dispTemp = fahrenheit ? Utils.celsiusToFahrenheit(mLiveTempC) : mLiveTempC;
+            String tempStr = mLiveTempC > 0
+                    ? String.format(Locale.US, " • %.1f%s", dispTemp, fahrenheit ? "°F" : "°C")
+                    : "";
+            mPowerView.setSummary(String.format(Locale.US,
+                    "%d%% • %s: %d mA (%.2f W) • %d mV%s",
+                    mLiveLevel, mLiveChargeTitle != null ? mLiveChargeTitle : "Rate",
+                    mLiveCurrentMa, mLiveWatts, mLiveVoltMv, tempStr));
+        }
+        if (mHealthView != null && mLiveHealthLine != null) {
+            mHealthView.setSummary(mLiveHealthLine);
+        }
+        if (mDrainView != null && mLiveDrainLine != null) {
+            mDrainView.setSummary(mLiveDrainLine);
+        }
     }
 
 }

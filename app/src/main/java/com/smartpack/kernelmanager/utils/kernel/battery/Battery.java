@@ -84,6 +84,13 @@ public class Battery {
     private static final String LEVEL = POWER_SUPPLY + "/battery/capacity";
     private static final String VOLTAGE = POWER_SUPPLY + "/battery/voltage_now";
     private static final String ENABLE_CHARGING = POWER_SUPPLY + "/battery/charging_enabled";
+    private static final String INPUT_SUSPEND = POWER_SUPPLY + "/battery/input_suspend";
+    private static final String MMI_CHARGING_ENABLE = POWER_SUPPLY + "/battery/mmi_charging_enable";
+    private static final String STOP_CHARGING_ENABLE = POWER_SUPPLY + "/battery/stop_charging_enable";
+    private static final String BATTERY_TEMP = POWER_SUPPLY + "/battery/temp";
+    private static final String CYCLE_COUNT = POWER_SUPPLY + "/battery/cycle_count";
+    private static final String CHARGE_FULL = POWER_SUPPLY + "/battery/charge_full";
+    private static final String CHARGE_FULL_DESIGN = POWER_SUPPLY + "/battery/charge_full_design";
     private static final String FATCHG_TYPE = POWER_SUPPLY + "/battery/charge_type";
 
     private static final String CHARGE_TYPE = POWER_SUPPLY + "/usb/type";
@@ -264,15 +271,128 @@ public class Battery {
     }
     
     public static String getchargingstatus() {
-        int chargingrate = Utils.strToInt(Utils.readFile(CHARGING_CURRENT));
-        if (chargingrate > 10000) {
-            return String.valueOf(chargingrate / 1000);
-        } else if (chargingrate < -10000) {
-            return String.valueOf(chargingrate / -1000);
-        } else if (chargingrate < 0 && chargingrate > -1000) {
-            return String.valueOf(chargingrate * -1);
-        } else {
-            return String.valueOf(chargingrate);
+        return String.valueOf(normalizeCurrentMa(Utils.readFile(CHARGING_CURRENT)));
+    }
+
+    /**
+     * Normalizes sysfs current_now (reported in uA on most kernels, mA on some legacy kernels)
+     * into an absolute milliamp value.
+     */
+    public static int normalizeCurrentMa(String rawValue) {
+        int raw = Utils.strToInt(rawValue != null ? rawValue.trim() : "");
+        if (Math.abs(raw) >= 10000) {
+            return Math.abs(raw) / 1000;
+        }
+        return Math.abs(raw);
+    }
+
+    /**
+     * Computes instantaneous battery power in Watts from voltage (mV) and current (mA).
+     */
+    public static double computePowerWatts(int voltageMv, int currentMaAbs) {
+        if (voltageMv <= 0 || currentMaAbs <= 0) {
+            return 0.0;
+        }
+        return ((double) voltageMv * (double) Math.abs(currentMaAbs)) / 1_000_000.0;
+    }
+
+    public static boolean shouldPauseCharging(boolean smartEnabled, int limitPercent, int currentLevel) {
+        return smartEnabled && currentLevel >= limitPercent;
+    }
+
+    public static boolean shouldResumeCharging(boolean smartEnabled, int limitPercent,
+                                               int hysteresisPercent, int currentLevel) {
+        int resumeTarget = Math.max(0, limitPercent - Math.max(1, hysteresisPercent));
+        return !smartEnabled || currentLevel <= resumeTarget;
+    }
+
+    public double getPowerWatts() {
+        int mv = getBatteryVoltage();
+        int ma = normalizeCurrentMa(Utils.readFile(CHARGING_CURRENT));
+        return computePowerWatts(mv, ma);
+    }
+
+    public int getCurrentMa() {
+        return normalizeCurrentMa(Utils.readFile(CHARGING_CURRENT));
+    }
+
+    public boolean isChargingActive() {
+        String status = ChargingStatus();
+        return "Charging".equalsIgnoreCase(status) || "Full".equalsIgnoreCase(status);
+    }
+
+    public boolean hasBatteryTempSysfs() {
+        return Utils.existFile(BATTERY_TEMP);
+    }
+
+    public double getBatteryTempCelsius() {
+        int raw = Utils.strToInt(Utils.readFile(BATTERY_TEMP));
+        return Math.abs(raw) > 200 ? raw / 10.0 : raw;
+    }
+
+    public boolean hasCycleCount() {
+        return Utils.existFile(CYCLE_COUNT);
+    }
+
+    public int getCycleCount() {
+        return Utils.strToInt(Utils.readFile(CYCLE_COUNT));
+    }
+
+    public int getChargeFullMah() {
+        int raw = Utils.strToInt(Utils.readFile(CHARGE_FULL));
+        return raw > 100000 ? raw / 1000 : raw;
+    }
+
+    public int getChargeDesignMah() {
+        int raw = Utils.strToInt(Utils.readFile(CHARGE_FULL_DESIGN));
+        if (raw > 100000) return raw / 1000;
+        return raw > 0 ? raw : mCapacity;
+    }
+
+    public int getEstimatedHealthPercent() {
+        int full = getChargeFullMah();
+        int design = getChargeDesignMah();
+        if (full <= 0 || design <= 0) return -1;
+        return Math.max(1, Math.min(100, Math.round((full * 100f) / design)));
+    }
+
+    public boolean hasUniversalChargingControl() {
+        return hasChargingEnable() || hasbatterychargelimit()
+                || Utils.existFile(INPUT_SUSPEND)
+                || Utils.existFile(MMI_CHARGING_ENABLE)
+                || Utils.existFile(STOP_CHARGING_ENABLE);
+    }
+
+    public boolean isUniversalChargingEnabled() {
+        if (hasChargingEnable()) {
+            return ChargingEnabled();
+        }
+        if (hasbatterychargelimit()) {
+            return batterychargelimitenabled();
+        }
+        if (Utils.existFile(INPUT_SUSPEND)) {
+            return !Utils.readFile(INPUT_SUSPEND).equals("1");
+        }
+        if (Utils.existFile(MMI_CHARGING_ENABLE)) {
+            return Utils.readFile(MMI_CHARGING_ENABLE).equals("1");
+        }
+        if (Utils.existFile(STOP_CHARGING_ENABLE)) {
+            return !Utils.readFile(STOP_CHARGING_ENABLE).equals("1");
+        }
+        return true;
+    }
+
+    public void setUniversalChargingEnabled(boolean enable, Context context) {
+        if (hasChargingEnable()) {
+            enableCharging(enable, context);
+        } else if (hasbatterychargelimit()) {
+            enablebatterychargelimit(enable, context);
+        } else if (Utils.existFile(INPUT_SUSPEND)) {
+            run(Control.write(enable ? "0" : "1", INPUT_SUSPEND), INPUT_SUSPEND, context);
+        } else if (Utils.existFile(MMI_CHARGING_ENABLE)) {
+            run(Control.write(enable ? "1" : "0", MMI_CHARGING_ENABLE), MMI_CHARGING_ENABLE, context);
+        } else if (Utils.existFile(STOP_CHARGING_ENABLE)) {
+            run(Control.write(enable ? "0" : "1", STOP_CHARGING_ENABLE), STOP_CHARGING_ENABLE, context);
         }
     }
     
@@ -301,7 +421,8 @@ public class Battery {
     }
 
     public static int getBatteryVoltage() {
-        return Utils.strToInt(Utils.readFile(VOLTAGE)) / 1000;
+        int raw = Utils.strToInt(Utils.readFile(VOLTAGE));
+        return raw > 10000 ? raw / 1000 : raw;
     }
 
     public static int getBatteryLevel() {
@@ -463,7 +584,8 @@ public class Battery {
 
     public boolean supported() {
         return hasFastCharge() || haschargeLevel() || hasUSBFastCharge() || hasBlx()
-                || hasbatterychargelimit() || hasOPOTGSwitch() || hasChargingEnable();
+                || hasbatterychargelimit() || hasOPOTGSwitch() || hasChargingEnable()
+                || hasUniversalChargingControl() || haschargingstatus() || hasBatteryVoltage();
     }
 
     private void run(String command, String id, Context context) {
