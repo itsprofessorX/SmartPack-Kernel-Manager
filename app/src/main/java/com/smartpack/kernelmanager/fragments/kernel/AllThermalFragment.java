@@ -61,11 +61,11 @@ public class AllThermalFragment extends RecyclerViewFragment {
         map = mAllSensors.getAllTemperatures();
         mSensorViews.clear();
         for (Map.Entry<String, String> entry : map.entrySet()) {
+            String formatted = formatTemperature(entry.getValue());
+            if (formatted == null) continue;
             DescriptionView temp = new DescriptionView();
             temp.setTitle(entry.getKey());
-            int temperature = Integer.parseInt(entry.getValue().strip()) / 1000;
-            boolean fahrenheit = Utils.useFahrenheit(getActivity());
-            temp.setSummary(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(temperature) : temperature)) + (fahrenheit ? "°F" : "°C"));
+            temp.setSummary(formatted);
             thermalCard.addItem(temp);
             mSensorViews.put(entry.getKey(), temp);
         }
@@ -75,15 +75,32 @@ public class AllThermalFragment extends RecyclerViewFragment {
         }
     }
 
+    private String formatTemperature(String rawValue) {
+        if (rawValue == null) return null;
+        String trimmed = rawValue.trim();
+        if (trimmed.isEmpty()) return null;
+        try {
+            double raw = Double.parseDouble(trimmed);
+            double celsius = Math.abs(raw) > 1000 ? raw / 1000.0 : raw;
+            boolean fahrenheit = Utils.useFahrenheit(getActivity());
+            double display = fahrenheit ? Utils.celsiusToFahrenheit(celsius) : celsius;
+            return Utils.roundTo2Decimals(display) + (fahrenheit ? "°F" : "°C");
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
     @Override
     protected void refresh() {
         super.refresh();
+        if (!isAdded() || getActivity() == null || map == null) {
+            return;
+        }
         for (Map.Entry<String, String> entry : map.entrySet()) {
             DescriptionView view = mSensorViews.get(entry.getKey());
-            if (view != null) {
-                int temperature = Integer.parseInt(entry.getValue().strip()) / 1000;
-                boolean fahrenheit = Utils.useFahrenheit(getActivity());
-                view.setSummary(String.valueOf(Utils.roundTo2Decimals(fahrenheit ? Utils.celsiusToFahrenheit(temperature) : temperature)) + (fahrenheit ? "°F" : "°C"));
+            String formatted = formatTemperature(entry.getValue());
+            if (view != null && formatted != null) {
+                view.setSummary(formatted);
             }
         }
     }

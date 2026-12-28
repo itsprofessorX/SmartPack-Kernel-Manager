@@ -78,8 +78,10 @@ import java.security.NoSuchAlgorithmException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -456,6 +458,92 @@ public class Utils {
         }
         String content = sFileUtils.read(new File(file));
         return content != null ? content : "";
+    }
+
+    private static final String BATCH_DELIM = "___SPKM_BATCH___";
+
+    /**
+     * Reads multiple files/sysfs nodes, using direct Java I/O first and batching any remaining
+     * root reads into a single shell invocation to minimize root IPC overhead.
+     */
+    public static Map<String, String> readFilesBatch(List<String> paths, boolean root) {
+        Map<String, String> results = new LinkedHashMap<>();
+        if (paths == null || paths.isEmpty()) {
+            return results;
+        }
+        List<String> pendingRootPaths = new ArrayList<>();
+        for (String path : paths) {
+            if (path == null || path.isEmpty()) continue;
+            if (!path.contains("*")) {
+                File target = new File(path);
+                if (target.canRead()) {
+                    try (BufferedReader reader = new BufferedReader(new FileReader(target))) {
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            sb.append(line).append('\n');
+                        }
+                        results.put(path, sb.toString().trim());
+                        continue;
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+            if (root) {
+                pendingRootPaths.add(path);
+            } else {
+                String content = sFileUtils.read(new File(path));
+                results.put(path, content != null ? content : "");
+            }
+        }
+        if (!pendingRootPaths.isEmpty()) {
+            StringBuilder cmd = new StringBuilder();
+            for (int i = 0; i < pendingRootPaths.size(); i++) {
+                String safePath = pendingRootPaths.get(i).replace("'", "'\"'\"'");
+                cmd.append("echo '").append(BATCH_DELIM).append(i).append("'; ");
+                cmd.append("cat '").append(safePath).append("' 2>/dev/null; ");
+            }
+            String raw = RootUtils.runAndGetOutput(cmd.toString());
+            results.putAll(parseBatchOutput(raw, pendingRootPaths, BATCH_DELIM));
+        }
+        return results;
+    }
+
+    /**
+     * Parses delimited multi-file shell output back into a path-to-content map.
+     */
+    public static Map<String, String> parseBatchOutput(String rawOutput, List<String> paths,
+                                                       String delimiter) {
+        Map<String, String> parsed = new LinkedHashMap<>();
+        if (paths == null || paths.isEmpty()) {
+            return parsed;
+        }
+        for (String path : paths) {
+            parsed.put(path, "");
+        }
+        if (rawOutput == null || rawOutput.isEmpty() || delimiter == null || delimiter.isEmpty()) {
+            return parsed;
+        }
+        int currentIndex = -1;
+        StringBuilder currentContent = new StringBuilder();
+        for (String line : rawOutput.split("\\r?\\n")) {
+            if (line.startsWith(delimiter)) {
+                if (currentIndex >= 0 && currentIndex < paths.size()) {
+                    parsed.put(paths.get(currentIndex), currentContent.toString().trim());
+                }
+                currentIndex = strToInt(line.substring(delimiter.length()).trim());
+                if (line.substring(delimiter.length()).trim().isEmpty()) {
+                    currentIndex = -1;
+                }
+                currentContent.setLength(0);
+            } else if (currentIndex >= 0) {
+                currentContent.append(line).append('\n');
+            }
+        }
+        if (currentIndex >= 0 && currentIndex < paths.size()) {
+            parsed.put(paths.get(currentIndex), currentContent.toString().trim());
+        }
+        return parsed;
     }
 
     public static boolean existFile(String file) {

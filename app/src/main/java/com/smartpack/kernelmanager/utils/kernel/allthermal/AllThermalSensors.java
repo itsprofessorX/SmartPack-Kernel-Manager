@@ -52,21 +52,37 @@ public class AllThermalSensors {
     private final HashMap<String, String> mAllThermalSensors = new HashMap<>();
 
     private AllThermalSensors() {
-        for (int i = 0; i < Integer.MAX_VALUE; i++) {
+        List<String> namePaths = new ArrayList<>();
+        List<String> tempPaths = new ArrayList<>();
+        for (int i = 0; i < 128; i++) {
             String zone = Utils.strFormat(THERMAL_ZONE, i);
-            String zone_name = zone + "/type";
-            String zone_temp = zone + "/temp";
-            if (!Utils.existFile(zone_name) || !Utils.existFile(zone_temp)) {
+            String zoneName = zone + "/type";
+            String zoneTemp = zone + "/temp";
+            if (!Utils.existFile(zoneName) || !Utils.existFile(zoneTemp)) {
                 break;
             }
-            mAllThermalSensors.put(Utils.readFile(zone_name), zone_temp);
+            namePaths.add(zoneName);
+            tempPaths.add(zoneTemp);
+        }
+        Map<String, String> names = Utils.readFilesBatch(namePaths, true);
+        for (int i = 0; i < namePaths.size(); i++) {
+            String name = names.get(namePaths.get(i));
+            if (name != null && !name.isEmpty()) {
+                mAllThermalSensors.put(name, tempPaths.get(i));
+            }
         }
     }
 
     public HashMap<String, String> getAllTemperatures() {
         HashMap<String, String> mAllThermalTemperatures = new HashMap<>();
+        if (mAllThermalSensors.isEmpty()) {
+            return mAllThermalTemperatures;
+        }
+        List<String> tempPaths = new ArrayList<>(mAllThermalSensors.values());
+        Map<String, String> values = Utils.readFilesBatch(tempPaths, true);
         for (Map.Entry<String, String> entry : mAllThermalSensors.entrySet()) {
-            mAllThermalTemperatures.put(entry.getKey(), Utils.readFile(entry.getValue()).strip());
+            String value = values.get(entry.getValue());
+            mAllThermalTemperatures.put(entry.getKey(), value != null ? value.trim() : "");
         }
         return mAllThermalTemperatures;
     }
