@@ -1,0 +1,91 @@
+package com.smartpack.kernelmanager;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.smartpack.kernelmanager.services.overlay.PerformanceOverlayService;
+import com.smartpack.kernelmanager.services.profile.PerAppMonitorService;
+import com.smartpack.kernelmanager.utils.Utils;
+import com.smartpack.kernelmanager.utils.kernel.battery.Battery;
+import com.smartpack.kernelmanager.utils.kernel.battery.BatteryMonitor;
+import com.smartpack.kernelmanager.utils.kernel.cpu.Uclamp;
+import com.smartpack.kernelmanager.utils.kernel.devfreq.Devfreq;
+import com.smartpack.kernelmanager.utils.tools.Backup;
+
+import org.junit.Test;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+public class KernelFeaturesTest {
+
+    @Test
+    public void parsesBatchedSysfsDelimitedOutput() {
+        List<String> paths = Arrays.asList(
+                "/sys/class/thermal/thermal_zone0/temp",
+                "/sys/class/thermal/thermal_zone1/temp",
+                "/sys/class/thermal/thermal_zone2/temp");
+        String raw = "___SPKM_BATCH___0\n42500\n"
+                + "___SPKM_BATCH___1\n\n"
+                + "___SPKM_BATCH___2\n37100\n";
+
+        Map<String, String> parsed = Utils.parseBatchOutput(raw, paths, "___SPKM_BATCH___");
+        assertEquals("42500", parsed.get(paths.get(0)));
+        assertEquals("", parsed.get(paths.get(1)));
+        assertEquals("37100", parsed.get(paths.get(2)));
+    }
+
+    @Test
+    public void normalizesBatteryCurrentWattsAndSmartLimit() {
+        assertEquals(1850, Battery.normalizeCurrentMa("1850000"));
+        assertEquals(420, Battery.normalizeCurrentMa("-420000"));
+        assertEquals(550, Battery.normalizeCurrentMa("-550"));
+        assertEquals(7.4, Battery.computePowerWatts(4000, 1850), 0.01);
+
+        assertTrue(Battery.shouldPauseCharging(true, 80, 80));
+        assertFalse(Battery.shouldPauseCharging(true, 80, 79));
+        assertTrue(Battery.shouldResumeCharging(true, 80, 5, 75));
+        assertFalse(Battery.shouldResumeCharging(true, 80, 5, 76));
+
+        assertEquals(5.0, BatteryMonitor.computeRatePerHour(5, 3_600_000L), 0.01);
+        assertEquals("2h 00m", BatteryMonitor.formatEta(50, 1250, true, 5000));
+    }
+
+    @Test
+    public void parsesAndFormatsUclampNodes() {
+        assertEquals(100, Uclamp.parseUclampPercent("max"));
+        assertEquals(0, Uclamp.parseUclampPercent("0.00"));
+        assertEquals(35, Uclamp.parseUclampPercent("35.40"));
+        assertEquals("max", Uclamp.formatUclampValue(100, true));
+        assertEquals("100", Uclamp.formatUclampValue(100, false));
+        assertEquals("40", Uclamp.formatUclampValue(40, true));
+    }
+
+    @Test
+    public void filtersDevfreqBusesAndFormatsValues() {
+        assertTrue(Devfreq.isShaderGpuDevfreq("5000000.qcom,kgsl-3d0"));
+        assertTrue(Devfreq.isShaderGpuDevfreq("13000000.mali"));
+        assertFalse(Devfreq.isShaderGpuDevfreq("mtk-dvfsrc-devfreq"));
+        assertFalse(Devfreq.isShaderGpuDevfreq("soc:qcom,gpubw"));
+        assertFalse(Devfreq.isShaderGpuDevfreq("soc:qcom,cpu-llcc-ddr-bw"));
+
+        assertEquals("6881", Devfreq.formatDevfreqValue(6881));
+        assertEquals("800 MHz", Devfreq.formatDevfreqValue(800_000_000L));
+        assertEquals(Arrays.asList(0L, 381L, 6881L), Devfreq.parseFrequencies("6881 0 381 0"));
+    }
+
+    @Test
+    public void parsesForegroundDumpsysFpsAndBackupSlots() {
+        String dumpsysColon = "mResumedActivity: ActivityRecord{abc u0 com.example.game/.MainActivity t42}";
+        String dumpsysEq = "topResumedActivity=ActivityRecord{xyz u0 com.example.app/.HomeActivity t9}";
+        assertEquals("com.example.game", PerAppMonitorService.parseTopPackageFromDumpsys(dumpsysColon));
+        assertEquals("com.example.app", PerAppMonitorService.parseTopPackageFromDumpsys(dumpsysEq));
+        assertEquals(120.0, PerformanceOverlayService.parseFpsString("fps: 120.0 duration:1000"), 0.01);
+
+        List<String> slots = Backup.formatSlotPartitionCandidates("_b", "init_boot");
+        assertTrue(slots.contains("/dev/block/bootdevice/by-name/init_boot_b"));
+        assertTrue(slots.contains("/dev/block/by-name/init_boot_b"));
+    }
+}
