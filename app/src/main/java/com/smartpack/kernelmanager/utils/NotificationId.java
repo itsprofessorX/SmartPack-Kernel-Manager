@@ -8,5 +8,8 @@ public class NotificationId {
 
     public static final int APPLY_ON_BOOT = 1;
     public static final int APPLY_ON_BOOT_CONFIRMATION = 2;
+    public static final int SMART_CHARGE = 3;
+    public static final int PER_APP_MONITOR = 4;
+    public static final int PERFORMANCE_OVERLAY = 5;
 
 }

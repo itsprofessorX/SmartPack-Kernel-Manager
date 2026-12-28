@@ -1241,4 +1241,55 @@
     <string name="found_bugs_summary">Ans. Please provide as much information as possible (such as what feature, what didn\'t work, screenshots or logcat if possible) and post in the xda-developers page. Alternately, you may also raise an issue in the GitHub page.</string>
     <string name="can_i_contribute">Q9. Can I contribute to your Projects? If so, How?</string>
     <string name="can_i_contribute_summary">Ans. Absolutely. Any kind of contributions (Donations, Code etc.) are most welcomed and highly appreciated. Please visit "About" Section for more details.</string>
+
+    <!-- Battery Monitor & Smart Charge -->
+    <string name="battery_monitor">Battery Monitor</string>
+    <string name="battery_live_current">Live Charge / Discharge Current</string>
+    <string name="battery_power_stats">Live Power &amp; Voltage</string>
+    <string name="battery_health_stats">Health &amp; Capacity</string>
+    <string name="battery_drain_stats">Drain Rate &amp; ETA</string>
+    <string name="battery_drain_reset">Battery drain statistics reset</string>
+    <string name="tap_to_reset">Tap to reset session statistics</string>
+    <string name="smart_charge_limit">Smart Charge Limiter</string>
+    <string name="smart_charge_limit_summary">Automatically pause charging when target percentage is reached and resume below hysteresis</string>
+    <string name="smart_charge_target">Charge Limit Target</string>
+    <string name="smart_charge_target_summary">Target maximum battery percentage before pausing charging</string>
+
+    <!-- Uclamp & Devfreq -->
+    <string name="uclamp">Task Utilization Clamping (Uclamp)</string>
+    <string name="uclamp_min">Minimum Utilization</string>
+    <string name="uclamp_max">Maximum Utilization</string>
+    <string name="devfreq_bus">DRAM &amp; Bus Devfreq</string>
+    <string name="devfreq_bus_summary">Monitor and tune memory bandwidth, latency, and bus devfreq scaling</string>
+    <string name="current_frequency">Current Frequency</string>
+    <string name="min_freq">Minimum Frequency</string>
+    <string name="max_freq">Maximum Frequency</string>
+    <string name="governor">Governor</string>
+
+    <!-- Per-App Profiles & Overlay -->
+    <string name="per_app_profiles">Per-App Profiles</string>
+    <string name="per_app_profiles_summary">Automatically switch kernel profiles based on the foreground application</string>
+    <string name="per_app_enable">Enable Per-App Profiles</string>
+    <string name="per_app_enable_summary">Run lightweight foreground monitor to apply linked app profiles</string>
+    <string name="per_app_monitoring">Monitoring foreground apps</string>
+    <string name="per_app_default_profile">Default / Exit Profile</string>
+    <string name="per_app_default_profile_summary">Applied automatically when switching to an app without a linked profile</string>
+    <string name="per_app_usage_access">Usage Access Permission</string>
+    <string name="per_app_usage_granted">Granted (Zero-root foreground detection active)</string>
+    <string name="per_app_usage_needed">Optional: Tap to grant Usage Access (otherwise root fallback is used)</string>
+    <string name="per_app_installed_apps">Installed Applications</string>
+    <string name="per_app_linked">Linked profile: %s</string>
+    <string name="per_app_unlinked">Default (Tap to assign profile)</string>
+    <string name="none">None</string>
+    <string name="performance_overlay">Performance Overlay</string>
+    <string name="performance_overlay_summary">Show draggable floating pill with live CPU, GPU, Battery W/Temp, and FPS</string>
+    <string name="performance_overlay_running">Floating monitor active</string>
+
+    <!-- Modern Backup & Bootloop Guard -->
+    <string name="init_boot_partition">Init Boot partition</string>
+    <string name="vendor_boot_partition">Vendor Boot partition</string>
+    <string name="bootloop_guard">Bootloop Guard</string>
+    <string name="bootloop_guard_summary">Abort Apply-on-Boot automatically if the previous boot script did not finish cleanly</string>
+    <string name="bootloop_guard_triggered_title">Bootloop Guard Triggered</string>
+    <string name="bootloop_guard_triggered_summary">Previous Apply-on-Boot did not complete cleanly; boot settings were skipped</string>
 </resources>

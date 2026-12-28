@@ -37,6 +37,9 @@ import android.os.RemoteException;
 import androidx.annotation.Nullable;
 
 import com.smartpack.kernelmanager.R;
+import com.smartpack.kernelmanager.services.battery.SmartChargeService;
+import com.smartpack.kernelmanager.services.overlay.PerformanceOverlayService;
+import com.smartpack.kernelmanager.services.profile.PerAppMonitorService;
 import com.smartpack.kernelmanager.utils.NotificationId;
 import com.smartpack.kernelmanager.utils.Prefs;
 import com.smartpack.kernelmanager.utils.Utils;
@@ -130,6 +133,17 @@ public class ApplyOnBootService extends Service {
 
         if (messenger == null) {
             Utils.setupStartActivity(this);
+            if (Prefs.getBoolean(SmartChargeService.KEY_ENABLED, false, this)) {
+                Utils.startService(this, new Intent(this, SmartChargeService.class));
+            }
+            if (Prefs.getBoolean(PerAppMonitorService.KEY_ENABLED, false, this)) {
+                Utils.startService(this, new Intent(this, PerAppMonitorService.class));
+            }
+            if (Prefs.getBoolean(PerformanceOverlayService.KEY_ENABLED, false, this)
+                    && (Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    || android.provider.Settings.canDrawOverlays(this))) {
+                Utils.startService(this, new Intent(this, PerformanceOverlayService.class));
+            }
         }
 
         boolean applyOnBoot = ApplyOnBoot.apply(this, this::stopSelf);

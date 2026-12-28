@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" >
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" >
 
     <uses-permission android:name="android.permission.ACCESS_SUPERUSER" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="cyanogenmod.permission.PUBLISH_CUSTOM_TILE" />
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -19,6 +24,13 @@
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -130,6 +142,33 @@
             android:foregroundServiceType="shortService" />
         <receiver android:name=".services.boot.ApplyOnBoot$CancelReceiver" />
 
+        <service
+            android:name=".services.battery.SmartChargeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Battery charge ceiling enforcement and charging control" />
+        </service>
+
+        <service
+            android:name=".services.profile.PerAppMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Automatic foreground app kernel profile switching" />
+        </service>
+
+        <service
+            android:name=".services.overlay.PerformanceOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating real-time CPU, GPU, battery, and FPS monitor HUD" />
+        </service>
+
         <!-- Profile Widget -->
         <receiver android:name=".services.profile.Widget"
             android:exported="false">
@@ -216,6 +255,32 @@
             android:icon="@drawable/ic_klapse"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:label="@string/klapse"
+            android:exported="true"
+            android:enabled="true" >
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <!-- Profile Cycle Tile -->
+        <service
+            android:name=".tiles.ProfileTile"
+            android:icon="@drawable/ic_layers"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/profile"
+            android:exported="true"
+            android:enabled="true" >
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <!-- Floating Performance Overlay Tile -->
+        <service
+            android:name=".tiles.OverlayTile"
+            android:icon="@drawable/ic_dashboard"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/performance_overlay"
             android:exported="true"
             android:enabled="true" >
             <intent-filter>

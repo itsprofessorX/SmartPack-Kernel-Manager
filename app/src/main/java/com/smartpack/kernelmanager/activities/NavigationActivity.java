@@ -53,6 +53,7 @@ import com.smartpack.kernelmanager.fragments.kernel.BatteryFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUHotplugFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUVoltageFragment;
+import com.smartpack.kernelmanager.fragments.kernel.DevfreqFragment;
 import com.smartpack.kernelmanager.fragments.kernel.DisplayLEDFragment;
 import com.smartpack.kernelmanager.fragments.kernel.EntropyFragment;
 import com.smartpack.kernelmanager.fragments.kernel.GPUFragment;
@@ -81,6 +82,7 @@ import com.smartpack.kernelmanager.fragments.tools.BackupFragment;
 import com.smartpack.kernelmanager.fragments.tools.BuildpropFragment;
 import com.smartpack.kernelmanager.fragments.tools.CustomControlsFragment;
 import com.smartpack.kernelmanager.fragments.tools.OnBootFragment;
+import com.smartpack.kernelmanager.fragments.tools.PerAppProfileFragment;
 import com.smartpack.kernelmanager.fragments.tools.ProfileFragment;
 import com.smartpack.kernelmanager.fragments.tools.ScriptMangerFragment;
 import com.smartpack.kernelmanager.fragments.tools.SmartPackFragment;
@@ -93,6 +95,7 @@ import com.smartpack.kernelmanager.utils.kernel.allthermal.AllThermalSensors;
 import com.smartpack.kernelmanager.utils.kernel.battery.Battery;
 import com.smartpack.kernelmanager.utils.kernel.cpuhotplug.Hotplug;
 import com.smartpack.kernelmanager.utils.kernel.cpuvoltage.Voltage;
+import com.smartpack.kernelmanager.utils.kernel.devfreq.Devfreq;
 import com.smartpack.kernelmanager.utils.kernel.entropy.Entropy;
 import com.smartpack.kernelmanager.utils.kernel.gpu.GPU;
 import com.smartpack.kernelmanager.utils.kernel.io.IO;
@@ -201,6 +204,9 @@ public class NavigationActivity extends BaseActivity
         if (GPU.supported()) {
             mFragments.add(new NavigationActivity.NavigationFragment(R.string.gpu, GPUFragment.class, R.drawable.ic_gpu));
         }
+        if (Devfreq.supported()) {
+            mFragments.add(new NavigationActivity.NavigationFragment(R.string.devfreq_bus, DevfreqFragment.class, R.drawable.ic_numbers));
+        }
         if (Hotplug.supported()) {
             mFragments.add(new NavigationActivity.NavigationFragment(R.string.cpu_hotplug, CPUHotplugFragment.class, R.drawable.ic_switch));
         }
@@ -265,6 +271,7 @@ public class NavigationActivity extends BaseActivity
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.on_boot, OnBootFragment.class, R.drawable.ic_start));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.other));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.profile, ProfileFragment.class, R.drawable.ic_layers));
+        mFragments.add(new NavigationActivity.NavigationFragment(R.string.per_app_profiles, PerAppProfileFragment.class, R.drawable.ic_switch));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.settings, SettingsFragment.class, R.drawable.ic_settings));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.contributors, ContributorsFragment.class, R.drawable.ic_people));
         mFragments.add(new NavigationActivity.NavigationFragment(R.string.faq, FAQFragment.class, R.drawable.ic_help));

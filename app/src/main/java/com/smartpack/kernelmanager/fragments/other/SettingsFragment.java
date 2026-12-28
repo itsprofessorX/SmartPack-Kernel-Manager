@@ -23,11 +23,13 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.os.Messenger;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -51,7 +53,9 @@ import com.smartpack.kernelmanager.R;
 import com.smartpack.kernelmanager.activities.BannerResizerActivity;
 import com.smartpack.kernelmanager.activities.MainActivity;
 import com.smartpack.kernelmanager.activities.NavigationActivity;
+import com.smartpack.kernelmanager.services.boot.ApplyOnBoot;
 import com.smartpack.kernelmanager.services.boot.ApplyOnBootService;
+import com.smartpack.kernelmanager.services.overlay.PerformanceOverlayService;
 import com.smartpack.kernelmanager.utils.Prefs;
 import com.smartpack.kernelmanager.utils.Utils;
 import com.smartpack.kernelmanager.utils.ViewUtils;
@@ -84,7 +88,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
     private static final String KEY_HIDE_BANNER = "hide_banner";
     private static final String KEY_ACCENT_COLOR = "accent_color";
     private static final String KEY_SECTIONS_ICON = "section_icons";
+    private static final String KEY_OVERLAY_ENABLED = PerformanceOverlayService.KEY_ENABLED;
     private static final String KEY_ENABLE_ON_BOOT = "enable_onboot";
+    private static final String KEY_BOOTLOOP_GUARD = ApplyOnBoot.KEY_BOOTLOOP_GUARD;
     private static final String KEY_APPLY_ON_BOOT_TEST = "applyonboottest";
     private static final String KEY_TASKER_TOAST = "showtaskertoast";
     private static final String KEY_SECURITY_CATEGORY = "security_category";
@@ -115,6 +121,10 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
     @Override
     public void onResume() {
         super.onResume();
+        SwitchPreferenceCompat overlayPref = findPreference(KEY_OVERLAY_ENABLED);
+        if (overlayPref != null && getActivity() != null) {
+            overlayPref.setChecked(Utils.isServiceRunning(PerformanceOverlayService.class, getActivity()));
+        }
         if (mColorSelection >= 0) {
             colorDialog(mColorSelection);
         }
@@ -148,7 +158,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         findPreference(KEY_HIDE_BANNER).setOnPreferenceChangeListener(this);
         findPreference(KEY_ACCENT_COLOR).setOnPreferenceClickListener(this);
         findPreference(KEY_SECTIONS_ICON).setOnPreferenceChangeListener(this);
+        findPreference(KEY_OVERLAY_ENABLED).setOnPreferenceChangeListener(this);
         findPreference(KEY_ENABLE_ON_BOOT).setOnPreferenceChangeListener(this);
+        findPreference(KEY_BOOTLOOP_GUARD).setOnPreferenceChangeListener(this);
         findPreference(KEY_APPLY_ON_BOOT_TEST).setOnPreferenceClickListener(this);
         findPreference(KEY_TASKER_TOAST).setOnPreferenceClickListener(this);
 
@@ -216,10 +228,36 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 return true;
             case KEY_HIDE_BANNER:
                 return true;
+            case KEY_OVERLAY_ENABLED:
+                if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && !Settings.canDrawOverlays(requireContext())) {
+                    Intent perm = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + requireContext().getPackageName()));
+                    startActivity(perm);
+                    return false;
+                }
+                Prefs.saveBoolean(KEY_OVERLAY_ENABLED, checked, getActivity());
+                Intent overlaySvc = new Intent(requireContext(), PerformanceOverlayService.class);
+                if (checked) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        requireContext().startForegroundService(overlaySvc);
+                    } else {
+                        requireContext().startService(overlaySvc);
+                    }
+                } else {
+                    requireContext().stopService(overlaySvc);
+                }
+                return true;
             case KEY_ENABLE_ON_BOOT:
                 Prefs.saveBoolean("enable_onboot", checked, getActivity());
                 if (!Prefs.getBoolean("enable_onboot", true, getActivity())) {
                     Utils.snackbar(mRootView, getString(R.string.enable_onboot_message));
+                }
+                return true;
+            case KEY_BOOTLOOP_GUARD:
+                Prefs.saveBoolean(ApplyOnBoot.KEY_BOOTLOOP_GUARD, checked, getActivity());
+                if (!checked) {
+                    Prefs.saveBoolean(ApplyOnBoot.KEY_BOOT_PENDING, false, getActivity());
                 }
                 return true;
             case KEY_BIOMETRIC:

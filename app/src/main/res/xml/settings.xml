@@ -69,10 +69,16 @@
             android:title="@string/accent_color"
             android:widgetLayout="@layout/preference_color_view" />
         <SwitchPreferenceCompat
-            android:defaultValue="true"
             android:icon="@drawable/ic_layers"
             android:key="section_icons"
+            android:defaultValue="true"
             android:title="@string/section_icons" />
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:icon="@drawable/ic_dashboard"
+            android:key="performance_overlay_enabled"
+            android:summary="@string/performance_overlay_summary"
+            android:title="@string/performance_overlay" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/apply_on_boot">
@@ -82,6 +88,13 @@
             android:key="enable_onboot"
             android:summary="@string/enable_onboot_summary"
             android:title="@string/enable_onboot" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:dependency="enable_onboot"
+            android:icon="@drawable/ic_unlock"
+            android:key="bootloop_guard"
+            android:summary="@string/bootloop_guard_summary"
+            android:title="@string/bootloop_guard" />
         <ListPreference
             android:defaultValue="10"
             android:entries="@array/apply_on_boot_delay_entries"
