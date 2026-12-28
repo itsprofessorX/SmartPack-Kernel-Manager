@@ -61,10 +61,12 @@ import com.topjohnwu.superuser.io.SuFile;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -110,6 +112,11 @@ public class Utils {
 
     public static void requestPermission(String[] permissions, Activity activity) {
         ActivityCompat.requestPermissions(activity, permissions, 0);
+    }
+
+    public static boolean isAmoledTheme(Context context) {
+        return Prefs.getBoolean("darktheme", true, context)
+                && Prefs.getBoolean("amoledtheme", false, context);
     }
 
     public static void initializeAppTheme(Context context) {
@@ -427,11 +434,28 @@ public class Utils {
     }
 
     public static String readFile(String file, boolean root) {
+        if (file == null) {
+            return "";
+        }
+        if (!file.contains("*")) {
+            File target = new File(file);
+            if (target.canRead()) {
+                try (BufferedReader reader = new BufferedReader(new FileReader(target))) {
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line).append('\n');
+                    }
+                    return sb.toString().trim();
+                } catch (IOException ignored) {
+                }
+            }
+        }
         if (root) {
             return RootFile.read(file);
         }
-
-        return sFileUtils.read(new File(file));
+        String content = sFileUtils.read(new File(file));
+        return content != null ? content : "";
     }
 
     public static boolean existFile(String file) {
@@ -439,6 +463,12 @@ public class Utils {
     }
 
     public static boolean existFile(String file, boolean root) {
+        if (file == null) {
+            return false;
+        }
+        if (!file.contains("*") && new File(file).exists()) {
+            return true;
+        }
         return !root ? sFileUtils.exist(new File(file)) : RootFile.exists(file);
     }
 

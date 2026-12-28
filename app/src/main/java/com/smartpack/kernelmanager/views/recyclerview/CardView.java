@@ -125,19 +125,31 @@ public class CardView extends RecyclerViewItem {
         mLayoutParent.setVisibility(mShowLayout ? View.VISIBLE : View.GONE);
         mArrow.setRotationX(mShowLayout ? 0 : 180);
 
-        if(mExpandable) {
+        if (mExpandable) {
             mTitleParent.setOnClickListener(v -> {
                 if (mLayoutParent.getVisibility() == View.VISIBLE) {
                     mLayoutHeight = mLayoutParent.getHeight();
                 }
                 if (mLayoutAnimator == null) {
                     mShowLayout = !mShowLayout;
+                    if (mShowLayout && mLayout != null && mLayout.getChildCount() == 0 && !mItems.isEmpty()) {
+                        setupLayout();
+                        int widthSpec = View.MeasureSpec.makeMeasureSpec(
+                                mRootView != null && mRootView.getWidth() > 0 ? mRootView.getWidth() : 1080,
+                                View.MeasureSpec.AT_MOST);
+                        mLayoutParent.measure(widthSpec, View.MeasureSpec.UNSPECIFIED);
+                        mLayoutHeight = mLayoutParent.getMeasuredHeight();
+                    }
                     animateLayout(!mShowLayout);
                     viewChanged();
                 }
             });
         }
         super.onCreateView(view);
+    }
+
+    public void setShowLayout(boolean show) {
+        mShowLayout = show;
     }
 
     private void animateLayout(final boolean collapse) {
@@ -207,7 +219,9 @@ public class CardView extends RecyclerViewItem {
             throw new IllegalStateException("Cardinception!");
         }
         mItems.add(item);
-        addView(item);
+        if (mLayout != null && mShowLayout) {
+            addView(item);
+        }
     }
 
     public void setOnMenuListener(OnMenuListener onMenuListener) {
@@ -237,8 +251,15 @@ public class CardView extends RecyclerViewItem {
     private void setupLayout() {
         if (mLayout != null) {
             mLayout.removeAllViews();
+            if (!mShowLayout) {
+                return;
+            }
             for (final RecyclerViewItem item : mItems) {
-                addView(item);
+                View view = LayoutInflater.from(mActivity).inflate(item.getLayoutRes(), mLayout, false);
+                mViews.put(item, view);
+                item.setOnViewChangeListener(getOnViewChangedListener());
+                item.onCreateView(view);
+                mLayout.addView(view);
             }
         }
     }
