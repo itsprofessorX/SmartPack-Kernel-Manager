@@ -62,18 +62,21 @@ public class CPUFragment extends RecyclerViewFragment {
     private CPUFreq mCPUFreq;
 
     private XYGraphView mCPUUsageBig;
+    private XYGraphView mCPUFreqGraphBig;
     private SelectView mCPUMaxBig;
     private SelectView mCPUMinBig;
     private SelectView mCPUMaxScreenOffBig;
     private SelectView mCPUGovernorBig;
 
     private XYGraphView mCPUUsageMid;
+    private XYGraphView mCPUFreqGraphMid;
     private SelectView mCPUMaxMid;
     private SelectView mCPUMinMid;
     private SelectView mCPUMaxScreenOffMid;
     private SelectView mCPUGovernorMid;
 
     private XYGraphView mCPUUsageLITTLE;
+    private XYGraphView mCPUFreqGraphLITTLE;
     private SelectView mCPUMaxLITTLE;
     private SelectView mCPUMinLITTLE;
     private SelectView mCPUMaxScreenOffLITTLE;
@@ -132,13 +135,17 @@ public class CPUFragment extends RecyclerViewFragment {
         }
 
         mCPUUsageBig = new XYGraphView();
+        mCPUFreqGraphBig = new XYGraphView();
         if (mCPUFreq.isBigLITTLE()) {
             mCPUUsageBig.setTitle(getString(R.string.cpu_usage_string, getString(R.string.cluster_big)));
+            mCPUFreqGraphBig.setTitle(getString(R.string.cpu_freq_string, getString(R.string.cluster_big)));
         } else {
             mCPUUsageBig.setTitle(getString(R.string.cpu_usage));
+            mCPUFreqGraphBig.setTitle(getString(R.string.cpu_freq));
         }
 
         cpuCard.addItem(mCPUUsageBig);
+        cpuCard.addItem(mCPUFreqGraphBig);
 
         final List<Integer> bigCores = mCPUFreq.getBigCpuRange();
 
@@ -184,7 +191,7 @@ public class CPUFragment extends RecyclerViewFragment {
         mCPUGovernorBig = new SelectView();
         mCPUGovernorBig.setTitle(getString(R.string.cpu_governor));
         mCPUGovernorBig.setSummary(getString(R.string.cpu_governor_summary));
-        mCPUGovernorBig.setItems(mCPUFreq.getGovernors());
+        mCPUGovernorBig.setItems(mCPUFreq.getGovernors(mCPUFreq.getBigCpu()));
         mCPUGovernorBig.setOnItemSelected((selectView, position, item) -> mCPUFreq.setGovernor(item, bigCores.get(0), bigCores.get(bigCores.size() - 1),
                 getActivity()));
         cpuCard.addItem(mCPUGovernorBig);
@@ -204,11 +211,11 @@ public class CPUFragment extends RecyclerViewFragment {
 
                 mCPUUsageMid = new XYGraphView();
                 mCPUUsageMid.setTitle(getString(R.string.cpu_usage_string, getString(R.string.cluster_middle)));
-
-                mCPUUsageLITTLE = new XYGraphView();
-                mCPUUsageLITTLE.setTitle(getString(R.string.cpu_usage_string, getString(R.string.cluster_middle)));
+                mCPUFreqGraphMid = new XYGraphView();
+                mCPUFreqGraphMid.setTitle(getString(R.string.cpu_freq_string, getString(R.string.cluster_middle)));
 
                 cpuMidCard.addItem(mCPUUsageMid);
+                cpuMidCard.addItem(mCPUFreqGraphMid);
 
                 final List<Integer> MidCores = mCPUFreq.getMidCpuRange();
 
@@ -253,7 +260,7 @@ public class CPUFragment extends RecyclerViewFragment {
                 mCPUGovernorMid = new SelectView();
                 mCPUGovernorMid.setTitle(getString(R.string.cpu_governor));
                 mCPUGovernorMid.setSummary(getString(R.string.cpu_governor_summary));
-                mCPUGovernorMid.setItems(mCPUFreq.getGovernors());
+                mCPUGovernorMid.setItems(mCPUFreq.getGovernors(mCPUFreq.getMidCpu()));
                 mCPUGovernorMid.setOnItemSelected((selectView, position, item)
                         -> mCPUFreq.setGovernor(item, MidCores.get(0), MidCores.get(MidCores.size() - 1),
                         getActivity()));
@@ -274,8 +281,11 @@ public class CPUFragment extends RecyclerViewFragment {
 
             mCPUUsageLITTLE = new XYGraphView();
             mCPUUsageLITTLE.setTitle(getString(R.string.cpu_usage_string, getString(R.string.cluster_little)));
+            mCPUFreqGraphLITTLE = new XYGraphView();
+            mCPUFreqGraphLITTLE.setTitle(getString(R.string.cpu_freq_string, getString(R.string.cluster_little)));
 
             cpuLITTLECard.addItem(mCPUUsageLITTLE);
+            cpuLITTLECard.addItem(mCPUFreqGraphLITTLE);
 
             final List<Integer> LITTLECores = mCPUFreq.getLITTLECpuRange();
 
@@ -317,7 +327,7 @@ public class CPUFragment extends RecyclerViewFragment {
             mCPUGovernorLITTLE = new SelectView();
             mCPUGovernorLITTLE.setTitle(getString(R.string.cpu_governor));
             mCPUGovernorLITTLE.setSummary(getString(R.string.cpu_governor_summary));
-            mCPUGovernorLITTLE.setItems(mCPUFreq.getGovernors());
+            mCPUGovernorLITTLE.setItems(mCPUFreq.getGovernors(mCPUFreq.getLITTLECpu()));
             mCPUGovernorLITTLE.setOnItemSelected((selectView, position, item) -> mCPUFreq.setGovernor(item, LITTLECores.get(0), LITTLECores.get(LITTLECores.size() - 1),
                     getActivity()));
             cpuLITTLECard.addItem(mCPUGovernorLITTLE);
@@ -539,6 +549,16 @@ public class CPUFragment extends RecyclerViewFragment {
     private int mCPUMaxScreenOffFreqLITTLE;
     private String mCPUGovernorStrLITTLE;
 
+    private int mLastMaxBig = -1, mLastMinBig = -1, mLastOffBig = -1;
+    private String mLastGovBig;
+    private int mLastMaxMid = -1, mLastMinMid = -1, mLastOffMid = -1;
+    private String mLastGovMid;
+    private int mLastMaxLittle = -1, mLastMinLittle = -1, mLastOffLittle = -1;
+    private String mLastGovLittle;
+    private List<Integer> mBigFreqs, mMidFreqs, mLittleFreqs;
+    private int[] mLastCoreFreqs;
+    private boolean[] mLastCoreStates;
+
     @Override
     protected void refreshThread() {
         super.refreshThread();
@@ -549,14 +569,27 @@ public class CPUFragment extends RecyclerViewFragment {
             e.printStackTrace();
         }
 
-        mCPUStates = new boolean[mCPUFreq.getCpuCount()];
-        for (int i = 0; i < mCPUStates.length; i++) {
-            mCPUStates[i] = !mCPUFreq.isOffline(i);
+        int count = mCPUFreq.getCpuCount();
+        boolean[] states = new boolean[count];
+        int[] freqs = new int[count];
+        for (int i = 0; i < count; i++) {
+            int cur = mCPUFreq.getCurFreq(i);
+            freqs[i] = cur;
+            states[i] = cur > 0 && mCPUFreq.isCPUOnline(i);
         }
+        mCPUStates = states;
+        mCPUFreqs = freqs;
 
-        mCPUFreqs = new int[mCPUFreq.getCpuCount()];
-        for (int i = 0; i < mCPUFreqs.length; i++) {
-            mCPUFreqs[i] = mCPUFreq.getCurFreq(i);
+        if (mBigFreqs == null) {
+            mBigFreqs = mCPUFreq.getFreqs(mCPUFreq.getBigCpu());
+        }
+        if (mCPUFreq.isBigLITTLE()) {
+            if (mLittleFreqs == null) {
+                mLittleFreqs = mCPUFreq.getFreqs(mCPUFreq.getLITTLECpu());
+            }
+            if (mCPUFreq.hasMidCpu() && mMidFreqs == null) {
+                mMidFreqs = mCPUFreq.getFreqs(mCPUFreq.getMidCpu());
+            }
         }
 
         if (mCPUMaxBig != null) {
@@ -604,6 +637,9 @@ public class CPUFragment extends RecyclerViewFragment {
     @Override
     protected void refresh() {
         super.refresh();
+        if (!isAdded() || getActivity() == null) {
+            return;
+        }
 
         if (mCPUUsages != null && mCPUStates != null) {
             refreshUsages(mCPUUsages, mCPUUsageBig, mCPUFreq.getBigCpuRange(), mCPUStates);
@@ -615,52 +651,96 @@ public class CPUFragment extends RecyclerViewFragment {
             }
         }
 
-        if (mCPUMaxBig != null && mCPUMaxFreqBig != 0) {
+        if (mCPUMaxBig != null && mCPUMaxFreqBig != 0 && mCPUMaxFreqBig != mLastMaxBig) {
+            mLastMaxBig = mCPUMaxFreqBig;
             mCPUMaxBig.setItem((mCPUMaxFreqBig / 1000) + getString(R.string.mhz));
         }
-        if (mCPUMinBig != null && mCPUMinFreqBig != 0) {
+        if (mCPUMinBig != null && mCPUMinFreqBig != 0 && mCPUMinFreqBig != mLastMinBig) {
+            mLastMinBig = mCPUMinFreqBig;
             mCPUMinBig.setItem((mCPUMinFreqBig / 1000) + getString(R.string.mhz));
         }
-        if (mCPUMaxScreenOffBig != null && mCPUMaxScreenOffFreqBig != 0) {
+        if (mCPUMaxScreenOffBig != null && mCPUMaxScreenOffFreqBig != 0 && mCPUMaxScreenOffFreqBig != mLastOffBig) {
+            mLastOffBig = mCPUMaxScreenOffFreqBig;
             mCPUMaxScreenOffBig.setItem((mCPUMaxScreenOffFreqBig / 1000) + getString(R.string.mhz));
         }
-        if (mCPUGovernorBig != null && mCPUGovernorStrBig != null && !mCPUGovernorStrBig.isEmpty()) {
+        if (mCPUGovernorBig != null && mCPUGovernorStrBig != null && !mCPUGovernorStrBig.isEmpty()
+                && !mCPUGovernorStrBig.equals(mLastGovBig)) {
+            mLastGovBig = mCPUGovernorStrBig;
             mCPUGovernorBig.setItem(mCPUGovernorStrBig);
         }
-        if (mCPUMaxMid != null && mCPUMaxFreqMid != 0) {
+        if (mCPUMaxMid != null && mCPUMaxFreqMid != 0 && mCPUMaxFreqMid != mLastMaxMid) {
+            mLastMaxMid = mCPUMaxFreqMid;
             mCPUMaxMid.setItem((mCPUMaxFreqMid / 1000) + getString(R.string.mhz));
         }
-        if (mCPUMinMid != null && mCPUMinFreqMid != 0) {
+        if (mCPUMinMid != null && mCPUMinFreqMid != 0 && mCPUMinFreqMid != mLastMinMid) {
+            mLastMinMid = mCPUMinFreqMid;
             mCPUMinMid.setItem((mCPUMinFreqMid / 1000) + getString(R.string.mhz));
         }
-        if (mCPUMaxScreenOffMid != null && mCPUMaxScreenOffFreqMid != 0) {
+        if (mCPUMaxScreenOffMid != null && mCPUMaxScreenOffFreqMid != 0 && mCPUMaxScreenOffFreqMid != mLastOffMid) {
+            mLastOffMid = mCPUMaxScreenOffFreqMid;
             mCPUMaxScreenOffMid.setItem((mCPUMaxScreenOffFreqMid / 1000) + getString(R.string.mhz));
         }
-        if (mCPUGovernorMid != null && mCPUGovernorStrMid != null && !mCPUGovernorStrMid.isEmpty()) {
+        if (mCPUGovernorMid != null && mCPUGovernorStrMid != null && !mCPUGovernorStrMid.isEmpty()
+                && !mCPUGovernorStrMid.equals(mLastGovMid)) {
+            mLastGovMid = mCPUGovernorStrMid;
             mCPUGovernorMid.setItem(mCPUGovernorStrMid);
         }
-        if (mCPUMaxLITTLE != null && mCPUMaxFreqLITTLE != 0) {
+        if (mCPUMaxLITTLE != null && mCPUMaxFreqLITTLE != 0 && mCPUMaxFreqLITTLE != mLastMaxLittle) {
+            mLastMaxLittle = mCPUMaxFreqLITTLE;
             mCPUMaxLITTLE.setItem((mCPUMaxFreqLITTLE / 1000) + getString(R.string.mhz));
         }
-        if (mCPUMinLITTLE != null && mCPUMinFreqLITTLE != 0) {
+        if (mCPUMinLITTLE != null && mCPUMinFreqLITTLE != 0 && mCPUMinFreqLITTLE != mLastMinLittle) {
+            mLastMinLittle = mCPUMinFreqLITTLE;
             mCPUMinLITTLE.setItem((mCPUMinFreqLITTLE / 1000) + getString(R.string.mhz));
         }
-        if (mCPUMaxScreenOffLITTLE != null && mCPUMaxScreenOffFreqLITTLE != 0) {
+        if (mCPUMaxScreenOffLITTLE != null && mCPUMaxScreenOffFreqLITTLE != 0
+                && mCPUMaxScreenOffFreqLITTLE != mLastOffLittle) {
+            mLastOffLittle = mCPUMaxScreenOffFreqLITTLE;
             mCPUMaxScreenOffLITTLE.setItem((mCPUMaxScreenOffFreqLITTLE / 1000) + getString(R.string.mhz));
         }
-        if (mCPUGovernorLITTLE != null && mCPUGovernorStrLITTLE != null && !mCPUGovernorStrLITTLE.isEmpty()) {
+        if (mCPUGovernorLITTLE != null && mCPUGovernorStrLITTLE != null && !mCPUGovernorStrLITTLE.isEmpty()
+                && !mCPUGovernorStrLITTLE.equals(mLastGovLittle)) {
+            mLastGovLittle = mCPUGovernorStrLITTLE;
             mCPUGovernorLITTLE.setItem(mCPUGovernorStrLITTLE);
         }
 
-        if (mCPUFreqs != null) {
-            refreshCores(mCoresBig, mCPUFreqs);
+        if (mCPUFreqs != null && mCPUStates != null) {
+            refreshFreqGraph(mCPUFreqs, mCPUStates, mCPUFreqGraphBig, mCPUFreq.getBigCpuRange(), mBigFreqs);
+            refreshCores(mCoresBig, mCPUFreqs, mCPUStates);
             if (mCPUFreq.isBigLITTLE()) {
-                refreshCores(mCoresLITTLE, mCPUFreqs);
+                refreshFreqGraph(mCPUFreqs, mCPUStates, mCPUFreqGraphLITTLE, mCPUFreq.getLITTLECpuRange(), mLittleFreqs);
+                refreshCores(mCoresLITTLE, mCPUFreqs, mCPUStates);
                 if (mCPUFreq.hasMidCpu()) {
-                    refreshCores(mCoresMid, mCPUFreqs);
+                    refreshFreqGraph(mCPUFreqs, mCPUStates, mCPUFreqGraphMid, mCPUFreq.getMidCpuRange(), mMidFreqs);
+                    refreshCores(mCoresMid, mCPUFreqs, mCPUStates);
                 }
             }
         }
+    }
+
+    private void refreshFreqGraph(int[] freqs, boolean[] states, XYGraphView graph, List<Integer> cores,
+                                  List<Integer> availableFreqs) {
+        if (graph == null || freqs == null || states == null || cores == null) {
+            return;
+        }
+        int curFreq = 0;
+        for (int core : cores) {
+            if (core >= 0 && core < freqs.length && core < states.length && states[core] && freqs[core] > curFreq) {
+                curFreq = freqs[core];
+            }
+        }
+        if (curFreq <= 0) {
+            graph.setText(getString(R.string.offline));
+            graph.addPercentage(0);
+            return;
+        }
+        int maxFreq = 0;
+        if (availableFreqs != null && !availableFreqs.isEmpty()) {
+            maxFreq = availableFreqs.get(availableFreqs.size() - 1);
+        }
+        graph.setText((curFreq / 1000) + getString(R.string.mhz));
+        int pct = maxFreq > 0 ? Math.round((curFreq * 100f) / maxFreq) : 0;
+        graph.addPercentage(Math.max(0, Math.min(100, pct)));
     }
 
     private void refreshUsages(float[] usages, XYGraphView graph, List<Integer> cores,
@@ -676,20 +756,36 @@ public class CPUFragment extends RecyclerViewFragment {
                     }
                 }
             }
-            average /= size;
-            graph.setText(Math.round(average) + "%");
-            graph.addPercentage(Math.round(average));
+            if (size > 0) {
+                average /= size;
+            }
+            int pct = Math.max(0, Math.min(100, Math.round(average)));
+            graph.setText(pct + "%");
+            graph.addPercentage(pct);
         }
     }
 
-    private void refreshCores(SparseArray<SwitchView> array, int[] freqs) {
+    private void refreshCores(SparseArray<SwitchView> array, int[] freqs, boolean[] states) {
         try {
+            if (mLastCoreFreqs == null || mLastCoreFreqs.length != freqs.length) {
+                mLastCoreFreqs = new int[freqs.length];
+                mLastCoreStates = new boolean[states.length];
+                Arrays.fill(mLastCoreFreqs, -1);
+            }
             for (int i = 0; i < array.size(); i++) {
                 SwitchView switchView = array.valueAt(i);
                 if (switchView != null) {
                     final int core = array.keyAt(i);
+                    if (core < 0 || core >= freqs.length || core >= states.length) {
+                        continue;
+                    }
                     int freq = freqs[core];
-                    boolean isCPUOffline = mCPUFreq.isOffline(core);
+                    boolean isCPUOffline = !states[core];
+                    if (mLastCoreFreqs[core] == freq && mLastCoreStates[core] == !isCPUOffline) {
+                        continue;
+                    }
+                    mLastCoreFreqs[core] = freq;
+                    mLastCoreStates[core] = !isCPUOffline;
 
                     String freqText = isCPUOffline ? getString(R.string.offline) : (freq / 1000)
                             + getString(R.string.mhz);
