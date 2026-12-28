@@ -22,8 +22,8 @@ android {
         applicationId "com.smartpack.kernelmanager"
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 177
-        versionName "v17.7"
+        versionCode 178
+        versionName "v17.8"
         multiDexEnabled true
         vectorDrawables.useSupportLibrary = true
         testFunctionalTest = false
@@ -84,4 +84,6 @@ dependencies {
     implementation "com.google.android.material:material:${materialLibVersion}"
 
     implementation 'org.cyanogenmod:platform.sdk:6.0'
+
+    testImplementation 'junit:junit:4.13.2'
 }
