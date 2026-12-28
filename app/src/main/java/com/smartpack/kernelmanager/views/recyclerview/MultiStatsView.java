@@ -23,6 +23,8 @@ package com.smartpack.kernelmanager.views.recyclerview;
 
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.widget.AppCompatImageButton;
@@ -30,7 +32,6 @@ import androidx.appcompat.widget.AppCompatImageButton;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.textview.MaterialTextView;
 import com.smartpack.kernelmanager.R;
-import com.smartpack.kernelmanager.utils.Utils;
 
 /**
  * Created by sunilpaulmathew <sunil.kde@gmail.com> on December 03, 2019
@@ -43,7 +44,8 @@ public class MultiStatsView extends RecyclerViewItem {
     private CircularProgressIndicator mProgressBar;
     private Drawable mDrawable;
     private int mMax, mProgressPercent;
-    private LinearLayout mProgressLayout;
+    private FrameLayout mProgressLayout;
+    private LinearLayout mStatsColumn;
     private MaterialTextView mTitleView, mProgressTitleView, mStatViewOne, mStatViewTwo, mStatViewThree;
 
     @Override
@@ -60,12 +62,18 @@ public class MultiStatsView extends RecyclerViewItem {
         mProgressTitleView = view.findViewById(R.id.progress_title);
         mProgressBar = view.findViewById(R.id.progress);
         mProgressLayout = view.findViewById(R.id.progress_layout);
+        mStatsColumn = view.findViewById(R.id.stats_column);
         mIcon = view.findViewById(R.id.icon);
         LinearLayout mParentLayout = view.findViewById(R.id.parent_layout);
 
-        if (Utils.getScreenDPI(view.getContext()) < 390 || Utils.isTablet(view.getContext()) &&
-                Utils.getScreenDPI(view.getContext()) < 500) {
+        if (view.getResources().getConfiguration().screenWidthDp < 300) {
             mParentLayout.setOrientation(LinearLayout.VERTICAL);
+            if (mStatsColumn != null) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mStatsColumn.getLayoutParams();
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.weight = 0;
+                mStatsColumn.setLayoutParams(lp);
+            }
         }
 
         super.onCreateView(view);

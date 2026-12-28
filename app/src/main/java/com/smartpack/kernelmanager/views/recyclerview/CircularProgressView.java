@@ -22,12 +22,12 @@
 package com.smartpack.kernelmanager.views.recyclerview;
 
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.textview.MaterialTextView;
 import com.smartpack.kernelmanager.R;
-import com.smartpack.kernelmanager.utils.Utils;
 
 /*
  * Created by sunilpaulmathew <sunil.kde@gmail.com> on December 12, 2020
@@ -40,8 +40,10 @@ public class CircularProgressView extends RecyclerViewItem {
     private int mMaxLeft, mProgressLeft, mMaxRight, mProgressRight;
     private MaterialTextView mTitleLeft, mHeadingOneLeft, mHeadingTwoLeft, mSummaryOneLeft,
             mSummaryTwoLeft, mTitleRight, mHeadingOneRight, mHeadingTwoRight, mSummaryOneRight,
-            mSummaryTwoRight;
+            mSummaryTwoRight, mPercentLeft, mPercentRight;
     private CircularProgressIndicator mProgressBarLeft, mProgressBarRight;
+    private LinearLayout mParentLayout, mLeftSection, mRightSection;
+    private boolean mStacked;
 
     @Override
     public int getLayoutRes() {
@@ -52,6 +54,8 @@ public class CircularProgressView extends RecyclerViewItem {
     public void onCreateView(View view) {
         mProgressBarLeft = view.findViewById(R.id.progressLeft);
         mProgressBarRight = view.findViewById(R.id.progressRight);
+        mPercentLeft = view.findViewById(R.id.progress_percent_left);
+        mPercentRight = view.findViewById(R.id.progress_percent_right);
         mTitleLeft = view.findViewById(R.id.titleLeft);
         mTitleRight = view.findViewById(R.id.titleRight);
         mHeadingOneLeft = view.findViewById(R.id.heading_oneLeft);
@@ -62,13 +66,30 @@ public class CircularProgressView extends RecyclerViewItem {
         mSummaryTwoLeft = view.findViewById(R.id.summary_twoLeft);
         mSummaryOneRight = view.findViewById(R.id.summary_oneRight);
         mSummaryTwoRight = view.findViewById(R.id.summary_twoRight);
-        LinearLayout mParentLayout = view.findViewById(R.id.parent_layout);
+        mParentLayout = view.findViewById(R.id.parent_layout);
+        mLeftSection = view.findViewById(R.id.left_section);
+        mRightSection = view.findViewById(R.id.right_section);
 
-        if (Utils.getScreenDPI(view.getContext()) < 390 || Utils.isTablet(view.getContext()) &&
-                Utils.getScreenDPI(view.getContext()) < 500) {
+        mStacked = view.getResources().getConfiguration().screenWidthDp < 320;
+        if (mStacked) {
             mParentLayout.setOrientation(LinearLayout.VERTICAL);
+            setSectionWidth(mLeftSection, true);
+            setSectionWidth(mRightSection, true);
         }
         super.onCreateView(view);
+    }
+
+    private void setSectionWidth(LinearLayout section, boolean fullWidth) {
+        if (section == null) return;
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) section.getLayoutParams();
+        if (fullWidth) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.weight = 0;
+        } else {
+            lp.width = 0;
+            lp.weight = 1;
+        }
+        section.setLayoutParams(lp);
     }
 
     public void setMaxLeft(int progress) {
@@ -117,7 +138,7 @@ public class CircularProgressView extends RecyclerViewItem {
     }
 
     public void setHeadingTwoRight(CharSequence text) {
-        mHeadingTextTwoRight= text;
+        mHeadingTextTwoRight = text;
         refresh();
     }
 
@@ -145,18 +166,38 @@ public class CircularProgressView extends RecyclerViewItem {
     protected void refresh() {
         super.refresh();
         if (mProgressBarLeft != null && mMaxLeft != 0) {
+            int clamped = Math.max(0, Math.min(mProgressLeft, mMaxLeft));
             mProgressBarLeft.setMax(mMaxLeft);
-        }
-        if (mProgressBarLeft != null && mProgressLeft != 0) {
-            mProgressBarLeft.setProgress(mProgressLeft);
+            mProgressBarLeft.setProgress(clamped);
             mProgressBarLeft.setVisibility(View.VISIBLE);
+            if (mPercentLeft != null) {
+                int pct = Math.round((clamped * 100f) / mMaxLeft);
+                mPercentLeft.setText(pct + "%");
+                mPercentLeft.setVisibility(View.VISIBLE);
+            }
+        }
+        if (mRightSection != null) {
+            if (mMaxRight == 0) {
+                mRightSection.setVisibility(View.GONE);
+                setSectionWidth(mLeftSection, true);
+            } else {
+                mRightSection.setVisibility(View.VISIBLE);
+                if (!mStacked) {
+                    setSectionWidth(mLeftSection, false);
+                    setSectionWidth(mRightSection, false);
+                }
+            }
         }
         if (mProgressBarRight != null && mMaxRight != 0) {
+            int clamped = Math.max(0, Math.min(mProgressRight, mMaxRight));
             mProgressBarRight.setMax(mMaxRight);
-        }
-        if (mProgressBarRight != null && mProgressRight != 0) {
-            mProgressBarRight.setProgress(mProgressRight);
+            mProgressBarRight.setProgress(clamped);
             mProgressBarRight.setVisibility(View.VISIBLE);
+            if (mPercentRight != null) {
+                int pct = Math.round((clamped * 100f) / mMaxRight);
+                mPercentRight.setText(pct + "%");
+                mPercentRight.setVisibility(View.VISIBLE);
+            }
         }
         if (mTitleLeft != null && mTitleTextLeft != null) {
             mTitleLeft.setText(mTitleTextLeft);

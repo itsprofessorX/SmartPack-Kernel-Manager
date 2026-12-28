@@ -192,10 +192,20 @@ public class Device {
         }
 
         private static final String MEMINFO_PROC = "/proc/meminfo";
-        private final String MEMINFO;
+        private volatile String MEMINFO = "";
 
         private MemInfo() {
-            MEMINFO = Utils.readFile(MEMINFO_PROC);
+            refresh();
+        }
+
+        public void refresh() {
+            String memInfo = Utils.readFile(MEMINFO_PROC, false);
+            if (memInfo.isEmpty()) {
+                memInfo = Utils.readFile(MEMINFO_PROC);
+            }
+            if (!memInfo.isEmpty()) {
+                MEMINFO = memInfo;
+            }
         }
 
         public long getTotalMem() {
@@ -218,7 +228,9 @@ public class Device {
             List<String> list = new ArrayList<>();
             try {
                 for (String line : MEMINFO.split("\\r?\\n")) {
-                    list.add(line.split(":")[0]);
+                    if (!line.trim().isEmpty()) {
+                        list.add(line.split(":")[0]);
+                    }
                 }
             } catch (Exception ignored) {
             }
@@ -228,7 +240,7 @@ public class Device {
         public String getItem(String prefix) {
             try {
                 for (String line : MEMINFO.split("\\r?\\n")) {
-                    if (line.startsWith(prefix)) {
+                    if (line.startsWith(prefix + ":")) {
                         return line.split(":")[1].trim();
                     }
                 }

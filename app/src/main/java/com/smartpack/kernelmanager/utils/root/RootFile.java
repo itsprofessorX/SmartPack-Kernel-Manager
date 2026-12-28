@@ -26,27 +26,33 @@ package com.smartpack.kernelmanager.utils.root;
 public class RootFile {
 
     public static void delete(String mFile) {
+        if (mFile == null) return;
         RootUtils.runCommand(("rm -r '" + mFile + "'"));
     }
 
     public static void execute(String mFile) {
+        if (mFile == null) return;
         RootUtils.runCommand("sh " + mFile);
     }
 
     public static boolean exists(String mFile) {
+        if (mFile == null) return false;
         String output = RootUtils.runAndGetOutput("[ -e " + mFile + " ] && echo true");
         return output.equals("true");
     }
 
     public boolean isEmpty(String mFile) {
+        if (mFile == null) return true;
         return "false".equals(RootUtils.runAndGetOutput("find '" + mFile + "' -mindepth 1 | read || echo false"));
     }
 
     public static void mv(String mFile, String newPath) {
+        if (mFile == null || newPath == null) return;
         RootUtils.runCommand("mv -f '" + mFile + "' '" + newPath + "'");
     }
 
     public static String read(String mFile) {
+        if (mFile == null) return "";
         if (mFile.contains("*")) {
             return RootUtils.runAndGetOutput("cat " + mFile);
         }

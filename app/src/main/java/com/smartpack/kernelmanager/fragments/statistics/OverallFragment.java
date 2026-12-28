@@ -20,6 +20,7 @@
 package com.smartpack.kernelmanager.fragments.statistics;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -27,6 +28,8 @@ import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.SystemClock;
 import android.view.Menu;
+
+import androidx.core.content.ContextCompat;
 
 import com.smartpack.kernelmanager.R;
 import com.smartpack.kernelmanager.activities.LaunchFragmentActivity;
@@ -40,6 +43,7 @@ import com.smartpack.kernelmanager.utils.Device;
 import com.smartpack.kernelmanager.utils.Utils;
 import com.smartpack.kernelmanager.utils.ViewUtils;
 import com.smartpack.kernelmanager.utils.kernel.battery.Battery;
+import com.smartpack.kernelmanager.utils.kernel.cpu.CPUFreq;
 import com.smartpack.kernelmanager.utils.kernel.gpu.GPUFreq;
 import com.smartpack.kernelmanager.views.recyclerview.CardView;
 import com.smartpack.kernelmanager.views.recyclerview.CircularProgressView;
@@ -60,14 +64,16 @@ public class OverallFragment extends RecyclerViewFragment {
 
     private Device.MemInfo mMemInfo;
 
+    private CPUFreq mCPUFreq;
     private GPUFreq mGPUFreq;
 
-    private Integer mCurFreqoffset, mGPUCurFreq;
+    private Integer mGPUCurFreqMhz;
+    private String mCPUCurFreqText;
 
     private MultiStatsView mUpTime, mBatteryInfo;
     private CircularProgressView mVM;
 
-    private StatsView mGPUFreqStatsView;
+    private StatsView mCPUFreqStatsView, mGPUFreqStatsView;
 
     private String mDeviceToatlTime, mDeviceAwakeTime, mDeviceDeepsleepTime;
     private String mBatteryChargingStatus, mBatteryInfoTile;
@@ -80,6 +86,7 @@ public class OverallFragment extends RecyclerViewFragment {
     protected void init() {
         super.init();
 
+        mCPUFreq = CPUFreq.getInstance(getActivity());
         mGPUFreq = GPUFreq.getInstance();
         mMemInfo = Device.MemInfo.getInstance();
 
@@ -94,35 +101,46 @@ public class OverallFragment extends RecyclerViewFragment {
 
     @SuppressLint("UseCompatLoadingForDrawables")
     private void statsInit(List<RecyclerViewItem> items) {
-        CardView cardView = new CardView(getActivity());
-        cardView.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_chart, requireContext()));
-        cardView.setTitle(getString(R.string.overall) + " " + getString(R.string.statistics));
+        final Activity activity = getActivity();
+        if (activity == null || !isAdded()) {
+            return;
+        }
+
+        CardView cardView = new CardView(activity);
+        cardView.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_chart, activity));
+        cardView.setTitle(activity.getString(R.string.overall) + " " + activity.getString(R.string.statistics));
         cardView.setOnMenuListener((cardView1, popupMenu) -> {
             Menu menu = popupMenu.getMenu();
-            menu.add(Menu.NONE, 0, Menu.NONE, getString(R.string.more));
+            menu.add(Menu.NONE, 0, Menu.NONE, activity.getString(R.string.more));
             popupMenu.setOnMenuItemClickListener(item -> {
-                Intent intent = new Intent(getActivity(), OverallActivity.class);
-                startActivity(intent);
+                if (isAdded() && getActivity() != null) {
+                    Intent intent = new Intent(getActivity(), OverallActivity.class);
+                    startActivity(intent);
+                }
                 return false;
             });
         });
+        mCPUFreqStatsView = new StatsView();
+        mCPUFreqStatsView.setTitle(activity.getString(R.string.cpu_freq));
+        cardView.addItem(mCPUFreqStatsView);
+
         if (mGPUFreq.hasCurFreq()) {
             mGPUFreqStatsView = new StatsView();
-            mGPUFreqStatsView.setTitle(getString(R.string.gpu_freq));
+            mGPUFreqStatsView.setTitle(activity.getString(R.string.gpu_freq));
             cardView.addItem(mGPUFreqStatsView);
         }
 
         mTemperature = new TemperatureView();
-        mTemperature.setFullSpan(mGPUFreqStatsView == null);
+        mTemperature.setFullSpan(true);
         cardView.addItem(mTemperature);
         items.add(cardView);
 
-        CardView device = new CardView(getActivity());
-        device.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_device, requireContext()));
+        CardView device = new CardView(activity);
+        device.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_device, activity));
         device.setTitle(Device.getModel());
         device.setOnMenuListener((device1, popupMenu) -> {
             Menu menu = popupMenu.getMenu();
-            menu.add(Menu.NONE, 0, Menu.NONE, getString(R.string.more));
+            menu.add(Menu.NONE, 0, Menu.NONE, activity.getString(R.string.more));
 
             popupMenu.setOnMenuItemClickListener(item -> {
                 Common.setSelectedFragment(new DeviceFragment());
@@ -131,21 +149,19 @@ public class OverallFragment extends RecyclerViewFragment {
             });
         });
         mUpTime = new MultiStatsView();
-        mUpTime.setTitle(getString(R.string.device) + " " + getString(R.string.uptime));
+        mUpTime.setTitle(activity.getString(R.string.device) + " " + activity.getString(R.string.uptime));
         device.addItem(mUpTime);
         items.add(device);
 
-        MultiItemsView mMenu = new MultiItemsView();
-        items.add(mMenu);
-
         if (Battery.haschargingstatus() || Battery.hasBatteryVoltage()) {
-            CardView battery = new CardView(getActivity());
-            battery.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_battery, requireContext()));
-            battery.setTitle(getString(R.string.battery));
-            if (Battery.getInstance(requireActivity()).supported()) {
+            CardView battery = new CardView(activity);
+            battery.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_battery, activity));
+            battery.setTitle(activity.getString(R.string.battery));
+            Battery batteryHelper = Battery.getInstance(activity);
+            if (batteryHelper.supported()) {
                 battery.setOnMenuListener((battery1, popupMenu) -> {
                     Menu menu = popupMenu.getMenu();
-                    menu.add(Menu.NONE, 0, Menu.NONE, getString(R.string.more));
+                    menu.add(Menu.NONE, 0, Menu.NONE, activity.getString(R.string.more));
 
                     popupMenu.setOnMenuItemClickListener(item -> {
                         Common.setSelectedFragment(new BatteryFragment());
@@ -157,16 +173,20 @@ public class OverallFragment extends RecyclerViewFragment {
 
             mBatteryInfo = new MultiStatsView();
             mBatteryInfo.setTitle(("Health: ") + Battery.BatteryHealth());
-            if (Battery.getInstance(requireActivity()).hasCapacity()) {
-                mBatteryInfo.setStatsTwo(getString(R.string.capacity) + ": " + Battery.getInstance(requireActivity())
-                        .getCapacity() + getString(R.string.mah));
+            if (batteryHelper.hasCapacity()) {
+                mBatteryInfo.setStatsTwo(activity.getString(R.string.capacity) + ": "
+                        + batteryHelper.getCapacity() + activity.getString(R.string.mah));
             }
             if (Utils.isPackageInstalled("com.paget96.batteryguru")) {
-                mBatteryInfo.setIcon(getResources().getDrawable(R.drawable.ic_batteryguru));
+                mBatteryInfo.setIcon(ContextCompat.getDrawable(activity, R.drawable.ic_batteryguru));
                 mBatteryInfo.setOnItemClickListener(v -> {
-                    Intent launchIntent = requireActivity().getPackageManager().getLaunchIntentForPackage("com.paget96.batteryguru");
-                    if (launchIntent != null) {
-                        startActivity(launchIntent);
+                    Activity current = getActivity();
+                    if (current != null) {
+                        Intent launchIntent = current.getPackageManager()
+                                .getLaunchIntentForPackage("com.paget96.batteryguru");
+                        if (launchIntent != null) {
+                            startActivity(launchIntent);
+                        }
                     }
                 });
             }
@@ -176,12 +196,12 @@ public class OverallFragment extends RecyclerViewFragment {
 
         if (mMemInfo.getItemMb("MemTotal") != 0 || Device.MemInfo.getInstance().
                 getItemMb("SwapTotal") != 0) {
-            CardView memmory = new CardView(getActivity());
-            memmory.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_cpu, requireContext()));
-            memmory.setTitle(getString(R.string.memory));
+            CardView memmory = new CardView(activity);
+            memmory.setDrawable(ViewUtils.getColoredIcon(R.drawable.ic_cpu, activity));
+            memmory.setTitle(activity.getString(R.string.memory));
             memmory.setOnMenuListener((memmory1, popupMenu) -> {
                 Menu menu = popupMenu.getMenu();
-                menu.add(Menu.NONE, 0, Menu.NONE, getString(R.string.more));
+                menu.add(Menu.NONE, 0, Menu.NONE, activity.getString(R.string.more));
 
                 popupMenu.setOnMenuItemClickListener(item -> {
                     Common.setSelectedFragment(new VMFragment());
@@ -194,19 +214,53 @@ public class OverallFragment extends RecyclerViewFragment {
 
             items.add(memmory);
         }
+
+        MultiItemsView mMenu = new MultiItemsView();
+        mMenu.setFullSpan(true);
+        items.add(mMenu);
     }
 
     private void switchFragment() {
-        Intent intent = new Intent(getActivity(), LaunchFragmentActivity.class);
-        startActivity(intent);
+        Activity activity = getActivity();
+        if (activity != null && isAdded()) {
+            Intent intent = new Intent(activity, LaunchFragmentActivity.class);
+            startActivity(intent);
+        }
+    }
+
+    private String getClusterFreqText(List<Integer> cores) {
+        int maxActive = 0;
+        for (int core : cores) {
+            int cur = mCPUFreq.getCurFreq(core);
+            if (cur > maxActive && mCPUFreq.isCPUOnline(core)) {
+                maxActive = cur;
+            }
+        }
+        return maxActive > 0 ? String.valueOf(maxActive / 1000) : "--";
     }
 
     @Override
     protected void refreshThread() {
         super.refreshThread();
 
-        mGPUCurFreq = mGPUFreq.getCurFreq();
-        mCurFreqoffset = mGPUFreq.getCurFreqOffset();
+        if (mCPUFreq != null) {
+            if (mCPUFreq.isBigLITTLE()) {
+                String little = getClusterFreqText(mCPUFreq.getLITTLECpuRange());
+                String big = getClusterFreqText(mCPUFreq.getBigCpuRange());
+                if (mCPUFreq.hasMidCpu()) {
+                    String mid = getClusterFreqText(mCPUFreq.getMidCpuRange());
+                    mCPUCurFreqText = little + " / " + mid + " / " + big;
+                } else {
+                    mCPUCurFreqText = little + " / " + big;
+                }
+            } else {
+                mCPUCurFreqText = getClusterFreqText(mCPUFreq.getBigCpuRange());
+            }
+        }
+
+        if (mGPUFreq.hasCurFreq()) {
+            mGPUCurFreqMhz = mGPUFreq.getCurFreqMhz();
+        }
 
         mDeviceToatlTime = Utils.getDurationBreakdown(SystemClock.elapsedRealtime());
         mDeviceAwakeTime = Utils.getDurationBreakdown(SystemClock.uptimeMillis());
@@ -219,23 +273,30 @@ public class OverallFragment extends RecyclerViewFragment {
         mBatteryInfoTile = Battery.ChargingInfoTitle();
         mBatteryChargingStatus = Battery.getchargingstatus();
 
-        mMemTotal = (int)mMemInfo.getItemMb("MemTotal");
+        mMemInfo.refresh();
+        mMemTotal = (int) mMemInfo.getItemMb("MemTotal");
         if (mMemTotal != 0) {
-            mMemFree = (int)(mMemInfo.getItemMb("MemTotal")
-                    - (mMemInfo.getItemMb("Cached") + mMemInfo.getItemMb("MemFree")));
+            mMemFree = Math.max(0, (int) (mMemInfo.getItemMb("MemTotal")
+                    - (mMemInfo.getItemMb("Cached") + mMemInfo.getItemMb("MemFree"))));
         }
-        mSwapTotal = (int)Device.MemInfo.getInstance().getItemMb("SwapTotal");
+        mSwapTotal = (int) mMemInfo.getItemMb("SwapTotal");
         if (mSwapTotal != 0) {
-            mSwapFree = (int)(Device.MemInfo.getInstance().getItemMb("SwapTotal") - mMemInfo.getItemMb("SwapFree"));
+            mSwapFree = Math.max(0, (int) (mMemInfo.getItemMb("SwapTotal") - mMemInfo.getItemMb("SwapFree")));
         }
     }
 
     @Override
     protected void refresh() {
         super.refresh();
+        if (!isAdded() || getActivity() == null) {
+            return;
+        }
 
-        if (mGPUFreqStatsView != null && mGPUCurFreq != null) {
-            mGPUFreqStatsView.setStat(mGPUCurFreq / mCurFreqoffset + getString(R.string.mhz));
+        if (mCPUFreqStatsView != null && mCPUCurFreqText != null) {
+            mCPUFreqStatsView.setStat(mCPUCurFreqText + getString(R.string.mhz));
+        }
+        if (mGPUFreqStatsView != null && mGPUCurFreqMhz != null) {
+            mGPUFreqStatsView.setStat(mGPUCurFreqMhz + getString(R.string.mhz));
         }
         if (mTemperature != null) {
             mTemperature.setBattery(mBatteryRaw);
@@ -284,15 +345,25 @@ public class OverallFragment extends RecyclerViewFragment {
     @Override
     public void onResume() {
         super.onResume();
-        requireActivity().registerReceiver(mBatteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        Activity activity = getActivity();
+        if (activity != null) {
+            Intent batteryIntent = ContextCompat.registerReceiver(activity, mBatteryReceiver,
+                    new IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
+            if (batteryIntent != null) {
+                mBatteryRaw = batteryIntent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10D;
+            }
+        }
     }
 
     @Override
     public void onPause() {
         super.onPause();
-        try {
-            requireActivity().unregisterReceiver(mBatteryReceiver);
-        } catch (IllegalArgumentException ignored) {
+        Activity activity = getActivity();
+        if (activity != null) {
+            try {
+                activity.unregisterReceiver(mBatteryReceiver);
+            } catch (IllegalArgumentException ignored) {
+            }
         }
     }
 

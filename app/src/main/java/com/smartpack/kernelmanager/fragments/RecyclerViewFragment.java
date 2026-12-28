@@ -229,6 +229,9 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         @Override
         public void onPreExecute() {
             RecyclerViewFragment fragment = mRefFragment.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getActivity() == null) {
+                return;
+            }
 
             fragment.showProgress();
             fragment.init();
@@ -238,15 +241,22 @@ public abstract class RecyclerViewFragment extends BaseFragment {
         public void doInBackground() {
             RecyclerViewFragment fragment = mRefFragment.get();
 
-            if (fragment.isAdded() && fragment.getActivity() != null) {
+            if (fragment != null && fragment.isAdded() && fragment.getActivity() != null) {
                 items = new ArrayList<>();
-                fragment.addItems(items);
+                try {
+                    fragment.addItems(items);
+                } catch (IllegalStateException ignored) {
+                    items = null;
+                }
             }
         }
 
         @Override
         public void onPostExecute() {
             final RecyclerViewFragment fragment = mRefFragment.get();
+            if (fragment == null || !fragment.isAdded() || fragment.getActivity() == null || items == null) {
+                return;
+            }
 
             for (RecyclerViewItem item : items) {
                 fragment.addItem(item);
@@ -345,7 +355,8 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     private void setAppBarLayoutAlpha(int alpha) {
         Activity activity;
         if ((activity = getActivity()) != null && mAppBarLayout != null && mToolBar != null) {
-            int colorPrimary = ViewUtils.getColorPrimaryColor(activity);
+            int colorPrimary = Utils.isAmoledTheme(activity) ? Color.BLACK
+                    : ViewUtils.getColorPrimaryColor(activity);
             mAppBarLayout.setBackground(new ColorDrawable(Color.argb(alpha, Color.red(colorPrimary),
                     Color.green(colorPrimary), Color.blue(colorPrimary))));
             mToolBar.setTitleTextColor(Color.argb(alpha, 255, 255, 255));
@@ -719,7 +730,11 @@ public abstract class RecyclerViewFragment extends BaseFragment {
     }
 
     private final Runnable mScheduler = () -> {
-        refreshThread();
+        try {
+            refreshThread();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         Activity activity = getActivity();
         if (activity == null) return;
