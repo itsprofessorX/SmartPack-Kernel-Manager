@@ -62,6 +62,8 @@ import in.sunilpaulmathew.sCommon.CommonUtils.sCommonUtils;
 
 public class ApplyOnBoot {
 
+    public static final String KEY_BOOTLOOP_GUARD = "bootloop_guard";
+    public static final String KEY_BOOT_PENDING = "apply_on_boot_pending";
     private static boolean sCancel;
 
     public interface ApplyOnBootListener {
@@ -124,6 +126,21 @@ public class ApplyOnBoot {
         final NotificationManager notificationManager = (NotificationManager)
                 context.getSystemService(Context.NOTIFICATION_SERVICE);
 
+        if (Prefs.getBoolean(KEY_BOOTLOOP_GUARD, true, context)
+                && Prefs.getBoolean(KEY_BOOT_PENDING, false, context)) {
+            Prefs.saveBoolean(KEY_BOOT_PENDING, false, context);
+            if (!hideNotification && notificationManager != null) {
+                NotificationCompat.Builder guardBuilder =
+                        new NotificationCompat.Builder(context, ApplyOnBootService.CHANNEL_ID)
+                                .setContentTitle(context.getString(R.string.bootloop_guard_triggered_title))
+                                .setContentText(context.getString(R.string.bootloop_guard_triggered_summary))
+                                .setSmallIcon(R.drawable.ic_on_boot_notification)
+                                .setAutoCancel(true);
+                notificationManager.notify(NotificationId.APPLY_ON_BOOT_CONFIRMATION, guardBuilder.build());
+            }
+            return false;
+        }
+
         final NotificationCompat.Builder builder =
                 new NotificationCompat.Builder(context, ApplyOnBootService.CHANNEL_ID);
 
@@ -182,6 +199,10 @@ public class ApplyOnBoot {
                         listener.onFinish();
                         return;
                     }
+                }
+
+                if (Prefs.getBoolean(KEY_BOOTLOOP_GUARD, true, context)) {
+                    Prefs.saveBoolean(KEY_BOOT_PENDING, true, context);
                 }
 
                 List<String> commands = new ArrayList<>();
@@ -244,6 +265,7 @@ public class ApplyOnBoot {
                     }
                 }
 
+                Prefs.saveBoolean(KEY_BOOT_PENDING, false, context);
                 RootUtils.closeSU();
 
                 if (toast) {

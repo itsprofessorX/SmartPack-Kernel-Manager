@@ -31,10 +31,12 @@ import com.smartpack.kernelmanager.R;
 import com.smartpack.kernelmanager.fragments.kernel.AllThermalFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUVoltageFragment;
+import com.smartpack.kernelmanager.fragments.kernel.DevfreqFragment;
 import com.smartpack.kernelmanager.fragments.kernel.GPUFragment;
 import com.smartpack.kernelmanager.fragments.kernel.NPUFragment;
 import com.smartpack.kernelmanager.utils.kernel.cpu.CPUTimes;
 import com.smartpack.kernelmanager.utils.kernel.cpuvoltage.Voltage;
+import com.smartpack.kernelmanager.utils.kernel.devfreq.Devfreq;
 import com.smartpack.kernelmanager.utils.kernel.gpu.GPU;
 import com.smartpack.kernelmanager.utils.kernel.allthermal.AllThermal;
 import com.smartpack.kernelmanager.utils.kernel.npu.NPU;
@@ -63,6 +65,9 @@ public class OverallActivity extends BaseActivity {
         }
         if (GPU.supported()) {
             adapter.AddFragment(new GPUFragment(), getString(R.string.gpu));
+        }
+        if (Devfreq.supported()) {
+            adapter.AddFragment(new DevfreqFragment(), getString(R.string.devfreq_bus));
         }
         if (NPU.supported()) {
             adapter.AddFragment(new NPUFragment(), getString(R.string.npu));

@@ -91,6 +91,14 @@ public class BackupFragment extends RecyclerViewFragment {
             addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.boot_partition),
                     Backup.getBootPartition()));
         }
+        if (Backup.getInitBootPartition() != null) {
+            addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.init_boot_partition),
+                    Backup.getInitBootPartition()));
+        }
+        if (Backup.getVendorBootPartition() != null) {
+            addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.vendor_boot_partition),
+                    Backup.getVendorBootPartition()));
+        }
         if (Backup.getRecoveryPartition() != null) {
             addViewPagerFragment(DescriptionFragment.newInstance(getString(R.string.recovery_partition),
                     Backup.getRecoveryPartition()));
@@ -162,6 +170,26 @@ public class BackupFragment extends RecyclerViewFragment {
                 titleView.setText(getString(R.string.boot_partition));
                 items.add(titleView);
                 items.addAll(boot);
+            }
+        }
+        if (Backup.getInitBootPartition() != null) {
+            List<RecyclerViewItem> initBoot = new ArrayList<>();
+            itemInit(initBoot, Backup.PARTITION.INIT_BOOT);
+            if (initBoot.size() > 0) {
+                TitleView titleView = new TitleView();
+                titleView.setText(getString(R.string.init_boot_partition));
+                items.add(titleView);
+                items.addAll(initBoot);
+            }
+        }
+        if (Backup.getVendorBootPartition() != null) {
+            List<RecyclerViewItem> vendorBoot = new ArrayList<>();
+            itemInit(vendorBoot, Backup.PARTITION.VENDOR_BOOT);
+            if (vendorBoot.size() > 0) {
+                TitleView titleView = new TitleView();
+                titleView.setText(getString(R.string.vendor_boot_partition));
+                items.add(titleView);
+                items.addAll(vendorBoot);
             }
         }
         if (Backup.getRecoveryPartition() != null) {
@@ -366,6 +394,12 @@ public class BackupFragment extends RecyclerViewFragment {
         LinkedHashMap<String, Backup.PARTITION> partitions = new LinkedHashMap<>();
         if (Backup.getBootPartition() != null) {
             partitions.put(getString(R.string.boot_partition), Backup.PARTITION.BOOT);
+        }
+        if (Backup.getInitBootPartition() != null) {
+            partitions.put(getString(R.string.init_boot_partition), Backup.PARTITION.INIT_BOOT);
+        }
+        if (Backup.getVendorBootPartition() != null) {
+            partitions.put(getString(R.string.vendor_boot_partition), Backup.PARTITION.VENDOR_BOOT);
         }
         if (Backup.getRecoveryPartition() != null) {
             partitions.put(getString(R.string.recovery_partition), Backup.PARTITION.RECOVERY);

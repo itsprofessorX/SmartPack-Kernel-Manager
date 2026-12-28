@@ -34,6 +34,7 @@ import com.smartpack.kernelmanager.utils.Utils;
 import com.smartpack.kernelmanager.utils.ViewUtils;
 import com.smartpack.kernelmanager.utils.kernel.cpu.CPUFreq;
 import com.smartpack.kernelmanager.utils.kernel.cpu.Misc;
+import com.smartpack.kernelmanager.utils.kernel.cpu.Uclamp;
 import com.smartpack.kernelmanager.utils.kernel.cpu.boost.CPUBoost;
 import com.smartpack.kernelmanager.utils.kernel.cpu.boost.CPUInputBoost;
 import com.smartpack.kernelmanager.utils.kernel.cpu.boost.StuneBoost;
@@ -45,6 +46,7 @@ import com.smartpack.kernelmanager.views.recyclerview.CardView;
 import com.smartpack.kernelmanager.views.recyclerview.DescriptionView;
 import com.smartpack.kernelmanager.views.recyclerview.GenericSelectView;
 import com.smartpack.kernelmanager.views.recyclerview.RecyclerViewItem;
+import com.smartpack.kernelmanager.views.recyclerview.SeekBarView;
 import com.smartpack.kernelmanager.views.recyclerview.SelectView;
 import com.smartpack.kernelmanager.views.recyclerview.SwitchView;
 import com.smartpack.kernelmanager.views.recyclerview.XYGraphView;
@@ -123,8 +125,59 @@ public class CPUFragment extends RecyclerViewFragment {
                 || StuneBoost.supported() || VoxPopuli.hasVoxpopuliTunable()) {
             cpuBoostInit(items);
         }
+        if (Uclamp.supported()) {
+            uclampInit(items);
+        }
         if (MSMLimiter.supported()) {
             msmlimiterInit(items);
+        }
+    }
+
+    private void uclampInit(List<RecyclerViewItem> items) {
+        CardView uclampCard = new CardView(getActivity());
+        uclampCard.setTitle(getString(R.string.uclamp));
+
+        for (final Uclamp.GroupNode group : Uclamp.getGroups()) {
+            if (group.minPath != null) {
+                SeekBarView minSeek = new SeekBarView();
+                minSeek.setTitle(group.name + " • " + getString(R.string.uclamp_min));
+                minSeek.setUnit("%");
+                minSeek.setMax(100);
+                minSeek.setProgress(Uclamp.getValue(group.minPath));
+                minSeek.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                    @Override
+                    public void onMove(SeekBarView seekBarView, int position, String value) {
+                    }
+
+                    @Override
+                    public void onStop(SeekBarView seekBarView, int position, String value) {
+                        Uclamp.setValue(group.minPath, position, false, getActivity());
+                    }
+                });
+                uclampCard.addItem(minSeek);
+            }
+            if (group.maxPath != null) {
+                SeekBarView maxSeek = new SeekBarView();
+                maxSeek.setTitle(group.name + " • " + getString(R.string.uclamp_max));
+                maxSeek.setUnit("%");
+                maxSeek.setMax(100);
+                maxSeek.setProgress(Uclamp.getValue(group.maxPath));
+                maxSeek.setOnSeekBarListener(new SeekBarView.OnSeekBarListener() {
+                    @Override
+                    public void onMove(SeekBarView seekBarView, int position, String value) {
+                    }
+
+                    @Override
+                    public void onStop(SeekBarView seekBarView, int position, String value) {
+                        Uclamp.setValue(group.maxPath, position, true, getActivity());
+                    }
+                });
+                uclampCard.addItem(maxSeek);
+            }
+        }
+
+        if (uclampCard.size() > 0) {
+            items.add(uclampCard);
         }
     }
 

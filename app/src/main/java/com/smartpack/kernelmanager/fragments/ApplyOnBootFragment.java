@@ -35,6 +35,7 @@ import com.smartpack.kernelmanager.fragments.kernel.BatteryFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUHotplugFragment;
 import com.smartpack.kernelmanager.fragments.kernel.CPUVoltageFragment;
+import com.smartpack.kernelmanager.fragments.kernel.DevfreqFragment;
 import com.smartpack.kernelmanager.fragments.kernel.DisplayLEDFragment;
 import com.smartpack.kernelmanager.fragments.kernel.EntropyFragment;
 import com.smartpack.kernelmanager.fragments.kernel.GPUFragment;
@@ -73,6 +74,7 @@ public class ApplyOnBootFragment extends BaseFragment {
     public static final String CPU_HOTPLUG = "cpuhotplug_onboot";
     public static final String THERMAL = "thermal_onboot";
     public static final String GPU = "gpu_onboot";
+    public static final String DEVFREQ = "devfreq_onboot";
     public static final String NPU = "npu_onboot";
     public static final String SCREEN = "screen_onboot";
     public static final String KLAPSE = "klapse_onboot";
@@ -101,6 +103,7 @@ public class ApplyOnBootFragment extends BaseFragment {
         sAssignments.put(CPUHotplugFragment.class, CPU_HOTPLUG);
         sAssignments.put(ThermalFragment.class, THERMAL);
         sAssignments.put(GPUFragment.class, GPU);
+        sAssignments.put(DevfreqFragment.class, DEVFREQ);
         sAssignments.put(NPUFragment.class, NPU);
         sAssignments.put(ScreenFragment.class, SCREEN);
         sAssignments.put(KLapseFragment.class, KLAPSE);

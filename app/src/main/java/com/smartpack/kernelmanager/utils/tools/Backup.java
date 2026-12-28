@@ -39,7 +39,7 @@ public class Backup {
     private static boolean identified;
 
     public enum PARTITION {
-        BOOT, RECOVERY, FOTA
+        BOOT, INIT_BOOT, VENDOR_BOOT, RECOVERY, FOTA
     }
 
     private static final String[] Boot = {
@@ -109,6 +109,10 @@ public class Backup {
         switch (partition_type) {
             case BOOT:
                 return getBootPartition();
+            case INIT_BOOT:
+                return getInitBootPartition();
+            case VENDOR_BOOT:
+                return getVendorBootPartition();
             case RECOVERY:
                 return getRecoveryPartition();
             case FOTA:
@@ -123,6 +127,12 @@ public class Backup {
         switch (PARTITION_type) {
             case BOOT:
                 folder = "boot";
+                break;
+            case INIT_BOOT:
+                folder = "init_boot";
+                break;
+            case VENDOR_BOOT:
+                folder = "vendor_boot";
                 break;
             case RECOVERY:
                 folder = "recovery";
@@ -166,6 +176,48 @@ public class Backup {
         return null;
     }
 
+    /**
+     * Generates prioritized by-name block candidates for A/B and legacy partitions.
+     */
+    public static List<String> formatSlotPartitionCandidates(String slotSuffix, String baseName) {
+        List<String> candidates = new ArrayList<>();
+        if (baseName == null || baseName.isEmpty()) {
+            return candidates;
+        }
+        String suffix = slotSuffix != null ? slotSuffix.trim() : "";
+        String slotted = baseName + suffix;
+        candidates.add("/dev/block/bootdevice/by-name/" + slotted);
+        candidates.add("/dev/block/by-name/" + slotted);
+        if (!suffix.isEmpty()) {
+            candidates.add("/dev/block/bootdevice/by-name/" + baseName);
+            candidates.add("/dev/block/by-name/" + baseName);
+        }
+        return candidates;
+    }
+
+    private static String findSlotPartition(String baseName) {
+        String slot = getBootSlot();
+        for (String candidate : formatSlotPartitionCandidates(slot, baseName)) {
+            if (Utils.existFile(candidate)) {
+                return candidate;
+            }
+        }
+        String target = baseName + (slot != null ? slot.trim() : "");
+        String found = RootUtils.runAndGetOutput("find /dev/block/ -type l -iname " + target).trim().split("\\r?\\n")[0];
+        if (!found.isEmpty() && Utils.existFile(found)) {
+            return found;
+        }
+        return null;
+    }
+
+    public static String getInitBootPartition() {
+        return findSlotPartition("init_boot");
+    }
+
+    public static String getVendorBootPartition() {
+        return findSlotPartition("vendor_boot");
+    }
+
     public static String getRecoveryPartition() {
         if (!isABDevice()) {
             identified = false;
@@ -202,7 +254,9 @@ public class Backup {
     }
 
     public static boolean hasBackup() {
-        return getBootPartition() != null || getRecoveryPartition() != null || getFotaPartition() != null;
+        return getBootPartition() != null || getInitBootPartition() != null
+                || getVendorBootPartition() != null || getRecoveryPartition() != null
+                || getFotaPartition() != null;
     }
 
 }
