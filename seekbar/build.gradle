@@ -2,7 +2,7 @@ apply plugin: 'com.android.library'
 
 android {
     namespace 'org.adw.library.widgets.discreteseekbar'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         minSdkVersion 21

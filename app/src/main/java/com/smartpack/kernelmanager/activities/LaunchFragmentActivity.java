@@ -46,9 +46,9 @@ public class LaunchFragmentActivity extends BaseActivity {
     }
 
     @Override
-    public void onBackPressed() {
+    protected void onDestroy() {
         Common.setSelectedFragment(null);
-        super.onBackPressed();
+        super.onDestroy();
     }
 
 }

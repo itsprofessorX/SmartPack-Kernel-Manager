@@ -30,6 +30,7 @@ import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatAutoCompleteTextView;
@@ -108,7 +109,19 @@ public class TerminalActivity extends BaseActivity {
             }
         });
 
-        mBack.setOnClickListener(v -> onBackPressed());
+        mBack.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mResult != null && mResult.size() > 0
+                        && !mResult.get(mResult.size() - 1).equals("Terminal: Finish")) {
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
 
         mCard.setOnClickListener(v -> {
             if (!mShellCommand.getText().toString().trim().isEmpty()) {
@@ -152,7 +165,7 @@ public class TerminalActivity extends BaseActivity {
         if (command.equals("clear")) {
             clearAll();
         } else if (command.equals("exit")) {
-            onBackPressed();
+            getOnBackPressedDispatcher().onBackPressed();
         } else if (command.equals("su") || command.startsWith("su ")) {
             mResult.add("<font color=" + ViewUtils.getThemeAccentColor(TerminalActivity.this)
                     + ">" + whoAmI + "@" + Build.MODEL + "</font># <i>" + command);
@@ -230,12 +243,6 @@ public class TerminalActivity extends BaseActivity {
     public void onStart() {
         super.onStart();
         mShellCommand.requestFocus();
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (mResult != null && mResult.size() > 0 && !mResult.get(mResult.size() - 1).equals("Terminal: Finish")) return;
-        super.onBackPressed();
     }
 
     public static class ShellOutputAdapter extends RecyclerView.Adapter<ShellOutputAdapter.ViewHolder> {

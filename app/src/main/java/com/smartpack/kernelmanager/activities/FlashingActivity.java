@@ -26,6 +26,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.core.widget.NestedScrollView;
@@ -71,10 +72,19 @@ public class FlashingActivity extends BaseActivity {
             Utils.snackbar(findViewById(android.R.id.content), getString(R.string.flash_log_summary, Utils.getInternalDataStorage()
                     + "/flasher_log-" + Common.getZipName().replace(".zip", "")));
         });
-        mCancelButton.setOnClickListener(v -> onBackPressed());
+        mCancelButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         mRebootButton.setOnClickListener(v -> {
-            onBackPressed();
+            getOnBackPressedDispatcher().onBackPressed();
             Utils.rebootCommand(this);
+        });
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (Common.isFlashing()) return;
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
         });
 
         Thread mRefreshThread = new RefreshThread(this);
@@ -117,12 +127,6 @@ public class FlashingActivity extends BaseActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         return true;
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (Common.isFlashing()) return;
-        super.onBackPressed();
     }
 
 }

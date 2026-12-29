@@ -16,12 +16,12 @@ android {
     }
 
     namespace 'com.smartpack.kernelmanager'
-    compileSdkVersion 35
+    compileSdkVersion 36
 
     defaultConfig {
         applicationId "com.smartpack.kernelmanager"
         minSdkVersion 21
-        targetSdkVersion 35
+        targetSdkVersion 36
         versionCode 179
         versionName "v17.9"
         multiDexEnabled true

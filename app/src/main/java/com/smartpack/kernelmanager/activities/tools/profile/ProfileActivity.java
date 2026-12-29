@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.google.android.material.tabs.TabLayout;
@@ -98,6 +99,22 @@ public class ProfileActivity extends BaseActivity {
         }
 
         mProfilePosition = intent.getIntExtra(POSITION_INTENT, -1);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                Object[] values = mItems.values().toArray(new Fragment[0]);
+                if (values.length > 0 && mCurPosition >= 0 && mCurPosition < values.length
+                        && values[mCurPosition] instanceof BaseFragment) {
+                    BaseFragment fragment = (BaseFragment) values[mCurPosition];
+                    if (fragment.onBackPressed()) {
+                        return;
+                    }
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
         if (savedInstanceState != null && (mMode = savedInstanceState.getInt("mode")) != 0) {
             if (mMode == 1) {
                 initNewMode(savedInstanceState);
@@ -205,14 +222,6 @@ public class ProfileActivity extends BaseActivity {
     public void finish() {
         Control.setProfileMode(false);
         super.finish();
-    }
-
-    @Override
-    public void onBackPressed() {
-        BaseFragment fragment = (BaseFragment) mItems.values().toArray(new Fragment[0])[mCurPosition];
-        if (!fragment.onBackPressed()) {
-            super.onBackPressed();
-        }
     }
 
     private static class PagerAdapter extends FragmentStatePagerAdapter {

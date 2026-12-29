@@ -50,17 +50,17 @@ public class ForegroundActivity extends BaseActivity {
         if (Common.getDetailsTitle() != null) {
             mTitle.setText(Common.getDetailsTitle());
         }
-        mBack.setOnClickListener(v -> onBackPressed());
-        mCancel.setOnClickListener(v -> onBackPressed());
+        mBack.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        mCancel.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         getSupportFragmentManager().beginTransaction().replace(R.id.foreground_content, new DetailsFragment()).commit();
     }
 
     @Override
-    public void onBackPressed() {
+    protected void onDestroy() {
         Common.setDetailsTitle(null);
         Common.setDetailsTxt(null);
-        super.onBackPressed();
+        super.onDestroy();
     }
 
 }

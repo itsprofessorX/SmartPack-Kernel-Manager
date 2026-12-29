@@ -67,9 +67,4 @@ public class CPUBoostActivity extends BaseActivity {
         tabLayout.setupWithViewPager(viewPager);
     }
 
-    @Override
-    public void onBackPressed() {
-        super.onBackPressed();
-    }
-
 }

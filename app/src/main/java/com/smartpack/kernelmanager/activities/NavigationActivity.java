@@ -34,6 +34,7 @@ import android.view.MenuItem;
 import android.view.SubMenu;
 import android.view.View;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.widget.Toolbar;
@@ -157,6 +158,29 @@ public class NavigationActivity extends BaseActivity
             mFragments = savedInstanceState.getParcelableArrayList("fragments");
             init(savedInstanceState);
         }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mDrawer != null && mDrawer.isDrawerOpen(GravityCompat.START)) {
+                    mDrawer.closeDrawer(GravityCompat.START);
+                    return;
+                }
+                Fragment currentFragment = getFragment(mSelection);
+                if (currentFragment instanceof BaseFragment && ((BaseFragment) currentFragment).onBackPressed()) {
+                    return;
+                }
+                if (mExit) {
+                    mExit = false;
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                } else {
+                    Utils.snackbar(findViewById(android.R.id.content), getString(R.string.press_back_again_exit));
+                    mExit = true;
+                    mHandler.postDelayed(() -> mExit = false, 2000);
+                }
+            }
+        });
     }
 
     private static class FragmentLoader extends sExecutor {
@@ -436,26 +460,6 @@ public class NavigationActivity extends BaseActivity
 
     public Map<Integer, Class<? extends Fragment>> getActualFragments() {
         return mActualFragments;
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (mDrawer != null && mDrawer.isDrawerOpen(GravityCompat.START)) {
-            mDrawer.closeDrawer(GravityCompat.START);
-        } else {
-            Fragment currentFragment = getFragment(mSelection);
-            if (!(currentFragment instanceof BaseFragment)
-                    || !((BaseFragment) currentFragment).onBackPressed()) {
-                if (mExit) {
-                    mExit = false;
-                    super.onBackPressed();
-                } else {
-                    Utils.snackbar(findViewById(android.R.id.content), getString(R.string.press_back_again_exit));
-                    mExit = true;
-                    mHandler.postDelayed(() -> mExit = false, 2000);
-                }
-            }
-        }
     }
 
     @Override

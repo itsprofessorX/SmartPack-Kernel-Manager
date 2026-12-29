@@ -62,9 +62,4 @@ public class ToolsActivity extends BaseActivity {
         tabLayout.setupWithViewPager(viewPager);
     }
 
-    @Override
-    public void onBackPressed() {
-        super.onBackPressed();
-    }
-
 }

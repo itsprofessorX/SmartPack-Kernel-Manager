@@ -23,6 +23,7 @@ package com.smartpack.kernelmanager.activities;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageButton;
@@ -64,7 +65,29 @@ public class ApplyScriptActivity extends AppCompatActivity {
 
         mScriptTitle.setText(getString(R.string.executing) + " " + Scripts.mScriptName);
 
-        mBackButton.setOnClickListener(v -> onBackPressed());
+        mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (Scripts.mApplying) {
+                    new Dialog(ApplyScriptActivity.this)
+                            .setMessage(getString(R.string.exceute_cancel_question, Scripts.mScriptName))
+                            .setNegativeButton(getString(R.string.cancel), (dialog1, id1) -> {
+                            })
+                            .setPositiveButton(getString(R.string.ok), (dialog1, id1) -> {
+                                mCancelled = true;
+                                RootUtils.closeSU();
+                            }).show();
+                    return;
+                }
+                if (mCancelled) {
+                    mCancelled = false;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
 
         Thread mRefreshThread = new RefreshThread(this);
         mRefreshThread.start();
@@ -99,25 +122,6 @@ public class ApplyScriptActivity extends AppCompatActivity {
                 }
             } catch (InterruptedException ignored) {}
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (Scripts.mApplying) {
-            new Dialog(this)
-                    .setMessage(getString(R.string.exceute_cancel_question, Scripts.mScriptName))
-                    .setNegativeButton(getString(R.string.cancel), (dialog1, id1) -> {
-                    })
-                    .setPositiveButton(getString(R.string.ok), (dialog1, id1) -> {
-                        mCancelled = true;
-                        RootUtils.closeSU();
-                    }).show();
-            return;
-        }
-        if (mCancelled) {
-            mCancelled = false;
-        }
-        super.onBackPressed();
     }
 
 }

@@ -24,6 +24,7 @@ package com.smartpack.kernelmanager.activities;
 import android.os.Bundle;
 import android.os.Environment;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatImageButton;
@@ -59,7 +60,27 @@ public class UpdateChannelActivity extends BaseActivity {
 
         mCardView = findViewById(R.id.updatechannel_card);
         AppCompatImageButton mBack = findViewById(R.id.back_button);
-        mBack.setOnClickListener(v -> onBackPressed());
+        mBack.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isTextEntered()) {
+                    new Dialog(UpdateChannelActivity.this)
+                            .setMessage(getString(R.string.update_channel_create_warning) + " " + getString(R.string.sure_question))
+                            .setNegativeButton(getString(R.string.cancel), (dialog1, id1) -> {
+                            })
+                            .setPositiveButton(getString(R.string.yes), (dialog1, id1) -> {
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                            })
+                            .show();
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
         AppCompatImageButton mSave = findViewById(R.id.save_button);
         mSave.setOnClickListener(v -> {
             if (mKernelNameHint.getText() != null && !mKernelNameHint.getText().toString().equals("")
@@ -156,20 +177,6 @@ public class UpdateChannelActivity extends BaseActivity {
                 || mSHA1Hint.getText() != null && !mSHA1Hint.getText().toString().equals("")
                 || mSupportHint.getText() != null && !mSupportHint.getText().toString().equals("")
                 || mDonationHint.getText() != null && !mDonationHint.getText().toString().equals("");
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (isTextEntered()) {
-            new Dialog(this)
-                    .setMessage(getString(R.string.update_channel_create_warning) + " " + getString(R.string.sure_question))
-                    .setNegativeButton(getString(R.string.cancel), (dialog1, id1) -> {
-                    })
-                    .setPositiveButton(getString(R.string.yes), (dialog1, id1) -> super.onBackPressed())
-                    .show();
-        } else {
-            super.onBackPressed();
-        }
     }
 
 }
