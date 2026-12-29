@@ -1000,6 +1000,56 @@ public class CPUFreq {
         return null;
     }
 
+    /**
+     * Reads aggregate `/proc/stat` counters as [activeTicks, idleTicks], or null if unreadable.
+     */
+    public long[] getTotalCpuCounters() {
+        String stat = Utils.readFile("/proc/stat");
+        if (stat == null || stat.isEmpty()) return null;
+        String firstLine = stat.split("\\r?\\n", 2)[0];
+        return parseTotalCpuCounters(firstLine);
+    }
+
+    /**
+     * Parses the first `cpu ...` line of `/proc/stat` into [activeTicks, idleTicks].
+     */
+    public static long[] parseTotalCpuCounters(String cpuLine) {
+        if (cpuLine == null) return null;
+        String trimmed = cpuLine.trim();
+        if (!trimmed.startsWith("cpu")) return null;
+        String[] tokens = trimmed.split("\\s+");
+        if (tokens.length < 5) return null;
+
+        long idle = Utils.strToLong(tokens[4]);
+        if (tokens.length > 5) {
+            idle += Utils.strToLong(tokens[5]); // iowait
+        }
+        long active = 0;
+        for (int i = 1; i < tokens.length; i++) {
+            if (i == 4 || i == 5) continue;
+            active += Utils.strToLong(tokens[i]);
+        }
+        if (active == 0 && idle == 0) return null;
+        return new long[]{active, idle};
+    }
+
+    /**
+     * Computes integer 0..100 CPU utilization % between two `/proc/stat` counter snapshots.
+     */
+    public static int computeTotalCpuUsagePercent(long[] prev, long[] curr) {
+        if (prev == null || curr == null || prev.length < 2 || curr.length < 2) {
+            return -1;
+        }
+        long dActive = curr[0] - prev[0];
+        long dIdle = curr[1] - prev[1];
+        long dTotal = dActive + dIdle;
+        if (dTotal <= 0) {
+            return -1;
+        }
+        int pct = Math.round((dActive * 100f) / dTotal);
+        return Math.max(0, Math.min(100, pct));
+    }
+
     private Usage[] getUsages() {
         String stat = Utils.readFile("/proc/stat");
         if (stat == null) return null;

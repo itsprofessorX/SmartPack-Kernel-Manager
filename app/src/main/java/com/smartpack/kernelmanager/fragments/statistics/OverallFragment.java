@@ -37,6 +37,8 @@ import com.smartpack.kernelmanager.activities.OverallActivity;
 import com.smartpack.kernelmanager.fragments.DescriptionFragment;
 import com.smartpack.kernelmanager.fragments.RecyclerViewFragment;
 import com.smartpack.kernelmanager.fragments.kernel.BatteryFragment;
+import com.smartpack.kernelmanager.fragments.kernel.CPUFragment;
+import com.smartpack.kernelmanager.fragments.kernel.GPUFragment;
 import com.smartpack.kernelmanager.fragments.kernel.VMFragment;
 import com.smartpack.kernelmanager.utils.Common;
 import com.smartpack.kernelmanager.utils.Device;
@@ -50,7 +52,7 @@ import com.smartpack.kernelmanager.views.recyclerview.CircularProgressView;
 import com.smartpack.kernelmanager.views.recyclerview.MultiItemsView;
 import com.smartpack.kernelmanager.views.recyclerview.MultiStatsView;
 import com.smartpack.kernelmanager.views.recyclerview.RecyclerViewItem;
-import com.smartpack.kernelmanager.views.recyclerview.StatsView;
+import com.smartpack.kernelmanager.views.recyclerview.overallstatistics.OverallStatsView;
 import com.smartpack.kernelmanager.views.recyclerview.overallstatistics.TemperatureView;
 
 import java.util.List;
@@ -69,11 +71,14 @@ public class OverallFragment extends RecyclerViewFragment {
 
     private Integer mGPUCurFreqMhz;
     private String mCPUCurFreqText;
+    private String mCpuGovernorText, mGpuGovernorText;
+    private int mCpuLoadPercent = -1, mGpuLoadPercent = -1;
+    private long[] mPrevCpuCounters;
 
     private MultiStatsView mUpTime, mBatteryInfo;
     private CircularProgressView mVM;
 
-    private StatsView mCPUFreqStatsView, mGPUFreqStatsView;
+    private OverallStatsView mOverallStats;
 
     private String mDeviceToatlTime, mDeviceAwakeTime, mDeviceDeepsleepTime;
     private String mBatteryChargingStatus, mBatteryInfoTile;
@@ -120,15 +125,20 @@ public class OverallFragment extends RecyclerViewFragment {
                 return false;
             });
         });
-        mCPUFreqStatsView = new StatsView();
-        mCPUFreqStatsView.setTitle(activity.getString(R.string.cpu_freq));
-        cardView.addItem(mCPUFreqStatsView);
-
-        if (mGPUFreq.hasCurFreq()) {
-            mGPUFreqStatsView = new StatsView();
-            mGPUFreqStatsView.setTitle(activity.getString(R.string.gpu_freq));
-            cardView.addItem(mGPUFreqStatsView);
+        mOverallStats = new OverallStatsView();
+        boolean showGpu = mGPUFreq.hasCurFreq() || mGPUFreq.hasBusy();
+        mOverallStats.setShowGpu(showGpu);
+        mOverallStats.setOnCpuClickListener(v -> {
+            Common.setSelectedFragment(new CPUFragment());
+            switchFragment();
+        });
+        if (showGpu) {
+            mOverallStats.setOnGpuClickListener(v -> {
+                Common.setSelectedFragment(new GPUFragment());
+                switchFragment();
+            });
         }
+        cardView.addItem(mOverallStats);
 
         mTemperature = new TemperatureView();
         mTemperature.setFullSpan(true);
@@ -256,11 +266,39 @@ public class OverallFragment extends RecyclerViewFragment {
             } else {
                 mCPUCurFreqText = getClusterFreqText(mCPUFreq.getBigCpuRange());
             }
+
+            long[] currCounters = mCPUFreq.getTotalCpuCounters();
+            if (currCounters != null && mPrevCpuCounters == null) {
+                mPrevCpuCounters = currCounters;
+                try {
+                    Thread.sleep(120);
+                } catch (InterruptedException ignored) {
+                }
+                currCounters = mCPUFreq.getTotalCpuCounters();
+            }
+            if (currCounters != null && mPrevCpuCounters != null) {
+                int load = CPUFreq.computeTotalCpuUsagePercent(mPrevCpuCounters, currCounters);
+                if (load >= 0) {
+                    mCpuLoadPercent = load;
+                }
+                mPrevCpuCounters = currCounters;
+            }
+            String cpuGov = mCPUFreq.getGovernor(mCPUFreq.getBigCpu(), false);
+            mCpuGovernorText = cpuGov != null ? cpuGov.trim() : "";
         }
 
         if (mGPUFreq.hasCurFreq()) {
             mGPUCurFreqMhz = mGPUFreq.getCurFreqMhz();
+        } else {
+            mGPUCurFreqMhz = null;
         }
+        if (mGPUFreq.hasBusy()) {
+            mGpuLoadPercent = Math.max(0, Math.min(100, mGPUFreq.getBusy()));
+        } else {
+            mGpuLoadPercent = -1;
+        }
+        String gpuGov = mGPUFreq.hasGovernor() ? mGPUFreq.getGovernor().trim() : "";
+        mGpuGovernorText = "dummy".equalsIgnoreCase(gpuGov) ? "" : gpuGov;
 
         mDeviceToatlTime = Utils.getDurationBreakdown(SystemClock.elapsedRealtime());
         mDeviceAwakeTime = Utils.getDurationBreakdown(SystemClock.uptimeMillis());
@@ -292,11 +330,16 @@ public class OverallFragment extends RecyclerViewFragment {
             return;
         }
 
-        if (mCPUFreqStatsView != null && mCPUCurFreqText != null) {
-            mCPUFreqStatsView.setStat(mCPUCurFreqText + getString(R.string.mhz));
-        }
-        if (mGPUFreqStatsView != null && mGPUCurFreqMhz != null) {
-            mGPUFreqStatsView.setStat(mGPUCurFreqMhz + getString(R.string.mhz));
+        if (mOverallStats != null) {
+            String cpuFreqStr = mCPUCurFreqText != null ? mCPUCurFreqText + getString(R.string.mhz) : "--";
+            String cpuSub = (mCpuGovernorText != null && !mCpuGovernorText.isEmpty())
+                    ? mCpuGovernorText : getString(R.string.cpu_freq);
+            mOverallStats.setCpuMetrics(cpuFreqStr, mCpuLoadPercent, cpuSub);
+
+            String gpuFreqStr = mGPUCurFreqMhz != null ? mGPUCurFreqMhz + getString(R.string.mhz) : "--";
+            String gpuSub = (mGpuGovernorText != null && !mGpuGovernorText.isEmpty())
+                    ? mGpuGovernorText : getString(R.string.gpu_freq);
+            mOverallStats.setGpuMetrics(gpuFreqStr, mGpuLoadPercent, gpuSub);
         }
         if (mTemperature != null) {
             mTemperature.setBattery(mBatteryRaw);

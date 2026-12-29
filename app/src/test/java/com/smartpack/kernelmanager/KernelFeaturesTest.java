@@ -9,6 +9,7 @@ import com.smartpack.kernelmanager.services.profile.PerAppMonitorService;
 import com.smartpack.kernelmanager.utils.Utils;
 import com.smartpack.kernelmanager.utils.kernel.battery.Battery;
 import com.smartpack.kernelmanager.utils.kernel.battery.BatteryMonitor;
+import com.smartpack.kernelmanager.utils.kernel.cpu.CPUFreq;
 import com.smartpack.kernelmanager.utils.kernel.cpu.Uclamp;
 import com.smartpack.kernelmanager.utils.kernel.devfreq.Devfreq;
 import com.smartpack.kernelmanager.utils.tools.Backup;
@@ -87,5 +88,13 @@ public class KernelFeaturesTest {
         List<String> slots = Backup.formatSlotPartitionCandidates("_b", "init_boot");
         assertTrue(slots.contains("/dev/block/bootdevice/by-name/init_boot_b"));
         assertTrue(slots.contains("/dev/block/by-name/init_boot_b"));
+    }
+
+    @Test
+    public void computesCpuLoadFromProcStatCounters() {
+        long[] prev = CPUFreq.parseTotalCpuCounters("cpu  1000 100 500 8000 200 50 50 0 0 0");
+        long[] curr = CPUFreq.parseTotalCpuCounters("cpu  1250 100 600 8650 200 50 50 0 0 0");
+        // active delta = 350, idle delta = 650, total = 1000 => 35%
+        assertEquals(35, CPUFreq.computeTotalCpuUsagePercent(prev, curr));
     }
 }
