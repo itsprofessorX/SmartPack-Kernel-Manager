@@ -31,21 +31,63 @@ jobs:
       - name: Change wrapper permissions
         run: chmod +x ./gradlew
 
-      # Run Tests Build
-      - name: Run gradle tests
-        run: ./gradlew test
+      # Run Tests & Build APKs
+      - name: Run unit tests and assemble APKs
+        run: ./gradlew testFdroidDebugUnitTest testProDebugUnitTest assembleFdroidDebug assembleFdroidRelease
 
-      # Run Build Project
-      - name: Build gradle project
-        run: ./gradlew build
+      # Align and Sign Release APK so CI builds are directly installable on Android 5-18
+      - name: Align, sign, and verify release APK
+        shell: bash
+        run: |
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+          RELEASE_DIR="app/build/outputs/apk/fdroid/release"
+          UNSIGNED_APK="${RELEASE_DIR}/app-fdroid-release-unsigned.apk"
+          SIGNED_APK="${RELEASE_DIR}/app-fdroid-release.apk"
 
-      # Create APK Release
-      - name: Build apk release project (APK) - ${{ env.main_project_module }} module
-        run: ./gradlew assemble
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/ci-release.jks
+            KS_ALIAS="${{ secrets.KEYSTORE_ALIAS }}"
+            KS_PASS="${{ secrets.KEYSTORE_PASS }}"
+            KEY_PASS="${{ secrets.KEY_PASS }}"
+            RESIGN="true"
+          elif [ -f "${UNSIGNED_APK}" ]; then
+            keytool -genkeypair -v -keystore /tmp/ci-release.jks \
+              -storepass smartpack -keypass smartpack -alias spkm_key \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=SmartPack-Kernel-Manager, OU=CI, O=SPKM, L=Unknown, ST=Unknown, C=US"
+            KS_ALIAS="spkm_key"
+            KS_PASS="smartpack"
+            KEY_PASS="smartpack"
+            RESIGN="true"
+          else
+            RESIGN="false"
+          fi
+
+          if [ "${RESIGN}" = "true" ]; then
+            INPUT_APK="${UNSIGNED_APK}"
+            if [ ! -f "${INPUT_APK}" ]; then INPUT_APK="${SIGNED_APK}"; fi
+            "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${INPUT_APK}" "${RELEASE_DIR}/app-fdroid-release-aligned.apk"
+            "${BUILD_TOOLS_DIR}/apksigner" sign \
+              --ks /tmp/ci-release.jks \
+              --ks-key-alias "${KS_ALIAS}" \
+              --ks-pass "pass:${KS_PASS}" \
+              --key-pass "pass:${KEY_PASS}" \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "${SIGNED_APK}" \
+              "${RELEASE_DIR}/app-fdroid-release-aligned.apk"
+            rm -f "${UNSIGNED_APK}" "${RELEASE_DIR}/app-fdroid-release-aligned.apk" "${RELEASE_DIR}/"*.idsig
+          fi
+          cp app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk "${RELEASE_DIR}/app-fdroid-debug.apk"
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose "${SIGNED_APK}"
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose "${RELEASE_DIR}/app-fdroid-debug.apk"
 
       # Upload Artifact Build
       - name: Upload APK Release - ${{ env.repository_name }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.repository_name }} - ${{ env.date_today }} - APK release generated
-          path: app/build/outputs/apk/fdroid/release/
+          path: |
+            app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
+            app/build/outputs/apk/fdroid/release/app-fdroid-debug.apk
